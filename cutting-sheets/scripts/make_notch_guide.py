@@ -82,13 +82,9 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     c = canvas.Canvas(OUT, pagesize=A4)
     c.setTitle('Notch code - index lookup')
-    text(c, M, H - M - 12, 'Specimen index: lookup card', 22, True)
-    text(c, M, H - M - 36, 'Code on top, chamfered corner on the left. Look only at the 5 notches:', 11)
-    text(c, M, H - M - 52, 'which 2 are wide (orange)? Find the same picture below.', 11)
-
     s = 8
     cw, ch = (W - 2 * M) / 3, 200
-    top = H - M - 76
+    top = H - (H - 3 * ch) / 2
     for k, idx in enumerate(range(1, 10)):
         row, col = divmod(k, 3)
         x, y = M + col * cw, top - row * ch
@@ -101,13 +97,6 @@ def main():
         notches = PATTERNS[idx]
         width = (sum(notches) + 4 * 1.5 + 6) * s
         edge(c, x + (cw - width) / 2 + 3 * s, y - 104, notches, s)
-        wide = tuple(str(i + 1) for i, w in enumerate(notches) if w > 1.5)
-        text(c, x + cw / 2, y - 172, 'wide notches: %s and %s' % wide, 9, False, MUTED, 'c')
-
-    y = top - 3 * ch - 10
-    text(c, M, y, 'Index 1-3 = slow, 4-6 = medium, 7-9 = high (1st, 2nd, 3rd repeat).', 10, True)
-    text(c, M, y - 16, 'Gaps between the notches can look different: ignore them, only the notches count.',
-         9, color=MUTED)
     c.showPage()
     c.save()
     print('wrote', os.path.normpath(OUT))
