@@ -98,64 +98,6 @@ def specimens_sheet(wb, rows):
     return last
 
 
-def summary_sheet(wb, last, rows):
-    ws = wb.create_sheet('Summary', 0)
-    ws.sheet_view.showGridLines = False
-    ws['A1'] = 'TEST LOG – %s' % MATERIAL
-    ws['A1'].font = TITLE
-    ws['A2'] = 'Counts update automatically from the sheet Specimens.'
-    ws['A2'].font = SUB
-    info = [('GRADE', GRADE), ('THICKNESS', THICK), ('CUTTING TEMPLATE', 'SLOWINTFAST_210 (900 × 1140 mm)'),
-            ('SPECIMENS', '=COUNTA(Specimens!A2:A%d)' % last)]
-    for i, (k, v) in enumerate(info, 4):
-        ws.cell(row=i, column=1, value=k).font = SECTION
-        c = ws.cell(row=i, column=2, value=v)
-        c.font, c.alignment = NORMAL, Alignment(horizontal='left')
-    r0 = 9
-    cols = [('Type', 20), ('Strain rate', 13), ('Specimens', 12), ('Tested', 11), ('Valid', 11),
-            ('Failed', 11), ('Error', 11), ('To test', 11)]
-    header(ws, r0, cols)
-    ws.row_dimensions[r0].height = 26
-    S = "Specimens!$%s$2:$%s$" + str(last)
-    rng = {k: S % (k, k) for k in 'BEGJ'}
-    present = set((d['type'], d['rate']) for d in rows)
-    r = r0
-    for t in TYPE_ORDER:
-        first = True
-        for rate in RATES:
-            if (t, rate) not in present:
-                continue
-            r += 1
-            base = '%s,"%s",%s,$B%d' % (rng['B'], t, rng['E'], r)
-            vals = [t if first else None, rate.upper(), '=COUNTIFS(%s)' % base, '=COUNTIFS(%s,%s,"Yes")' % (base, rng['G']),
-                    '=COUNTIFS(%s,%s,"Valid")' % (base, rng['J']), '=COUNTIFS(%s,%s,"Failed")' % (base, rng['J']),
-                    '=COUNTIFS(%s,%s,"Error*")' % (base, rng['J']), '=C%d-D%d' % (r, r)]
-            for j, v in enumerate(vals, 1):
-                c = ws.cell(row=r, column=j, value=v)
-                c.font = NORMAL
-                c.border = Border(top=MID if first else THIN, bottom=THIN)
-                c.alignment = LEFT if j == 1 else CENTER
-            ws.cell(row=r, column=1).font = BOLD
-            ws.cell(row=r, column=8).font = BOLD
-            ws.row_dimensions[r].height = 18
-            first = False
-    r += 1
-    for j in range(1, 9):
-        c = ws.cell(row=r, column=j)
-        c.border = Border(top=DARK, bottom=DARK)
-        if j >= 3:
-            L = c.column_letter
-            c.value = '=SUM(%s%d:%s%d)' % (L, r0 + 1, L, r - 1)
-            c.font, c.alignment = BOLD, CENTER
-    ws.cell(row=r, column=1, value='TOTAL').font = BOLD
-    ws.cell(row=r, column=1).alignment = LEFT
-    ws.row_dimensions[r].height = 20
-    ws.cell(row=r + 2, column=1, value='Error = test not to be used (e.g. wrong strain rate). '
-            'To test = specimens not tested yet.').font = MUTED
-    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
-
-
 def legend_sheet(wb):
     ws = wb.create_sheet('Legend')
     ws.column_dimensions['A'].width = 26
@@ -164,11 +106,12 @@ def legend_sheet(wb):
     ws['A1'] = 'HOW TO FILL IN THE SHEET SPECIMENS'
     ws['A1'].font = TITLE
     lines = [
-        ('Columns A–F', 'The specimens cut (from the cutting registry). Do not edit.'),
-        ('Index', 'Index of the specimen: 1–3 slow, 4–6 medium, 7–9 high (shear: 1–2, 4–5, 7–8). '
-                  'Repeat = 1st, 2nd, 3rd specimen of the same type, angle, rate.'),
-        ('Columns G–N', 'Free text, empty at the start. Suggested words below; the sheet Summary counts '
-                        'Tested = Yes and Result = Valid / Failed / Error...'),
+        ('Columns A–D, F', 'The specimens cut (from the cutting registry). Do not edit.'),
+        ('Index', 'Index of the specimen as cut: 1–3 slow, 4–6 medium, 7–9 high (shear: 1–2, 4–5, 7–8). '
+                  'Repeat = 1st, 2nd, 3rd specimen of the same type, angle and planned rate.'),
+        ('Strain rate', 'Rate of the test actually run (filled with the planned rate; change it if the specimen '
+                        'was tested at another rate).'),
+        ('Columns G–N', 'Free text, empty at the start.'),
         ('Tested', 'Yes / No.'),
         ('Test date', 'Date of the test, yyyy-mm-dd.'),
         ('Test reference (lab PC)', 'Name of the test folder or file on the lab computer.'),
@@ -203,7 +146,6 @@ def main():
     rows = load()
     wb = Workbook()
     last = specimens_sheet(wb, rows)
-    summary_sheet(wb, last, rows)
     legend_sheet(wb)
     wb.active = 0
     wb.save(OUT)
