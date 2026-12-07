@@ -48,8 +48,7 @@ def load():
         if r['alias'] == 'LASER':
             continue
         i = int(r['index'])
-        rows.append(dict(type=r['alias'], angle=int(r['angle_deg']), code=r['notch_code'].zfill(2),
-                         rate=rate_of(i), repeat=(i - 1) % 3 + 1, index=i))
+        rows.append(dict(type=r['alias'], angle=int(r['angle_deg']), rate=rate_of(i), repeat=(i - 1) % 3 + 1, index=i))
     rows.sort(key=lambda d: (RATES.index(d['rate']), TYPE_ORDER.index(d['type']), d['angle'], d['repeat']))
     return rows
 
@@ -64,7 +63,7 @@ def header(ws, row, cols, fills):
 def specimens_sheet(wb, rows):
     ws = wb.active
     ws.title = 'Specimens'
-    cols = [('No.', 6), ('Type', 17), ('Angle (°)', 9), ('Notch code', 9), ('Strain rate', 11), ('Repeat', 8),
+    cols = [('No.', 6), ('Type', 17), ('Angle (°)', 9), ('Index', 8), ('Strain rate', 11), ('Repeat', 8),
             ('Tested', 9), ('Test date', 12), ('Test reference (lab PC)', 26), ('Result', 18),
             ('Problem', 26), ('Measured rate (1/s)', 12), ('Use in analysis', 11), ('Comments', 45)]
     fills = [HEAD_FILL] * 6 + [INPUT_FILL] * 6 + [HEAD_FILL, INPUT_FILL]
@@ -72,14 +71,13 @@ def specimens_sheet(wb, rows):
     ws.row_dimensions[1].height = 32
     n = len(rows)
     for k, d in enumerate(rows, 2):
-        vals = [k - 1, d['type'], d['angle'], d['code'], d['rate'], d['repeat'], 'No', None, None, None, None,
+        vals = [k - 1, d['type'], d['angle'], d['index'], d['rate'], d['repeat'], 'No', None, None, None, None,
                 None, '=IF(AND(G%d="Yes",J%d="Valid"),"Yes","No")' % (k, k), None]
         for j, v in enumerate(vals, 1):
             c = ws.cell(row=k, column=j, value=v)
             c.font, c.border = NORMAL, GRID
             c.alignment = LEFT if j in (2, 9, 11, 14) else CENTER
         ws.cell(row=k, column=8).number_format = 'yyyy-mm-dd'
-        ws.cell(row=k, column=4).number_format = '@'
         ws.cell(row=k, column=12).number_format = '0'
     last = n + 1
     for col, items in (('G', TESTED), ('J', RESULTS), ('K', PROBLEMS)):
@@ -155,8 +153,8 @@ def legend_sheet(wb):
     ws['A1'].font = TITLE
     lines = [
         ('Columns A–F', 'Filled from the cutting registry: one row per specimen cut. Do not edit.'),
-        ('Notch code', '2 digits: angle digit (angle / 15°) then index. Index 1–3 slow, 4–6 medium, 7–9 high '
-                       '(shear: 1–2, 4–5, 7–8). Repeat = 1st, 2nd, 3rd specimen of the same type, angle, rate.'),
+        ('Index', 'Index of the specimen: 1–3 slow, 4–6 medium, 7–9 high (shear: 1–2, 4–5, 7–8). '
+                  'Repeat = 1st, 2nd, 3rd specimen of the same type, angle, rate.'),
         ('Columns G–L, N', 'To fill in (light grey header). Use the drop-down lists.'),
         ('Tested', 'Yes / No (default No).'),
         ('Test date', 'Date of the test, yyyy-mm-dd.'),
@@ -176,9 +174,9 @@ def legend_sheet(wb):
         ws.cell(row=i, column=1).alignment = Alignment(vertical='top')
     r = len(lines) + 4
     ws.cell(row=r, column=1, value='Example row').font = BOLD
-    ex = ['UT40', 0, '01', 'slow', 1, 'Yes', '2026-12-04', '20261204_UT40_01', 'Error - do not use',
+    ex = ['UT40', 0, 1, 'slow', 1, 'Yes', '2026-12-04', '20261204_UT40_01', 'Error - do not use',
           'Wrong strain rate', 450, 'No', 'Launched at medium speed by mistake.']
-    heads = ['Type', 'Angle (°)', 'Notch code', 'Strain rate', 'Repeat', 'Tested', 'Test date',
+    heads = ['Type', 'Angle (°)', 'Index', 'Strain rate', 'Repeat', 'Tested', 'Test date',
              'Test reference (lab PC)', 'Result', 'Problem', 'Measured rate (1/s)', 'Use in analysis', 'Comments']
     for i, (h, v) in enumerate(zip(heads, ex)):
         ws.cell(row=r + 1 + i, column=1, value=h).font = MUTED
