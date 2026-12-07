@@ -33,14 +33,12 @@ AUTO = Font(name=F, size=10, italic=True, color='595959')       # computed cells
 MUTED = Font(name=F, size=9, italic=True, color='7F7F7F')
 TITLE = Font(name=F, bold=True, size=16)
 SUB = Font(name=F, size=10, italic=True, color='7F7F7F')
-HEAD = Font(name=F, bold=True, size=9, color='FFFFFF')
+HEAD = Font(name=F, bold=True, size=9, color='000000')
 SECTION = Font(name=F, bold=True, size=9, color='404040')
 THIN = Side(style='thin', color='D9D9D9')
 MID = Side(style='thin', color='808080')
-DARK = Side(style='medium', color='404040')
-HEAD_FILL = PatternFill('solid', fgColor='404040')       # header: columns filled automatically
-INPUT_HEAD = PatternFill('solid', fgColor='7F7F7F')      # header: columns to fill in
-FIXED_FILL = PatternFill('solid', fgColor='F2F2F2')      # body: columns filled automatically
+DARK = Side(style='medium', color='000000')
+HEAD_FILL = PatternFill('solid', fgColor='F2F2F2')
 CENTER = Alignment(horizontal='center', vertical='center', wrap_text=True)
 LEFT = Alignment(horizontal='left', vertical='center', wrap_text=True, indent=1)
 
@@ -60,11 +58,12 @@ def load():
     return rows
 
 
-def header(ws, row, cols, fills):
+def header(ws, row, cols, split=None):
+    """Header row; split = first column to fill in (a vertical line separates it from the fixed columns)."""
     for j, (name, width) in enumerate(cols, 1):
         c = ws.cell(row=row, column=j, value=name.upper())
-        c.font, c.alignment, c.fill = HEAD, CENTER, fills[j - 1]
-        c.border = Border(left=Side(style='thin', color='FFFFFF'), bottom=DARK)
+        c.font, c.alignment, c.fill = HEAD, CENTER, HEAD_FILL
+        c.border = Border(top=DARK, bottom=DARK, left=MID if j == split else None)
         ws.column_dimensions[c.column_letter].width = width
 
 
@@ -74,8 +73,7 @@ def specimens_sheet(wb, rows):
     cols = [('No.', 6), ('Type', 17), ('Angle (°)', 9), ('Index', 8), ('Strain rate', 11), ('Repeat', 8),
             ('Tested', 9), ('Test date', 12), ('Test reference (lab PC)', 26), ('Result', 18),
             ('Problem', 26), ('Measured rate (1/s)', 12), ('Use in analysis', 11), ('Comments', 45)]
-    fills = [HEAD_FILL] * 6 + [INPUT_HEAD] * 6 + [HEAD_FILL, INPUT_HEAD]
-    header(ws, 1, cols, fills)
+    header(ws, 1, cols, split=7)
     ws.row_dimensions[1].height = 36
     n = len(rows)
     for k, d in enumerate(rows, 2):
@@ -87,11 +85,9 @@ def specimens_sheet(wb, rows):
                 None, '=IF(AND(G%d="Yes",J%d="Valid"),"Yes","No")' % (k, k), None]
         for j, v in enumerate(vals, 1):
             c = ws.cell(row=k, column=j, value=v)
-            c.border = Border(left=THIN, right=THIN, top=top, bottom=THIN)
+            c.border = Border(top=top, bottom=THIN, left=MID if j == 7 else None)
             c.alignment = LEFT if j in (2, 9, 11, 14) else CENTER
             c.font = NORMAL
-            if j <= 6 or j == 13:
-                c.fill = FIXED_FILL
         ws.cell(row=k, column=1).font = GREY
         ws.cell(row=k, column=2).font = BOLD if (new_rate or prev['type'] != d['type']) else NORMAL
         ws.cell(row=k, column=5).value = d['rate'].upper()
@@ -109,7 +105,7 @@ def specimens_sheet(wb, rows):
     dv = DataValidation(type='date', operator='greaterThan', formula1='DATE(2020,1,1)', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add('H2:H%d' % last)
-    ws.freeze_panes = 'C2'
+    ws.freeze_panes = 'A2'
     ws.sheet_view.showGridLines = False
     ws.page_setup.orientation = 'landscape'
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
@@ -134,7 +130,7 @@ def summary_sheet(wb, last, rows):
     r0 = 9
     cols = [('Type', 20), ('Strain rate', 13), ('Specimens', 12), ('Tested', 11), ('Valid', 11),
             ('Failed', 11), ('Error', 11), ('To test', 11)]
-    header(ws, r0, cols, [HEAD_FILL] * len(cols))
+    header(ws, r0, cols)
     ws.row_dimensions[r0].height = 26
     S = "Specimens!$%s$2:$%s$" + str(last)
     rng = {k: S % (k, k) for k in 'BEGJ'}
@@ -146,8 +142,8 @@ def summary_sheet(wb, last, rows):
             if (t, rate) not in present:
                 continue
             r += 1
-            base = '%s,$A%d,%s,$B%d' % (rng['B'], r, rng['E'], r)
-            vals = [t, rate.upper(), '=COUNTIFS(%s)' % base, '=COUNTIFS(%s,%s,"Yes")' % (base, rng['G']),
+            base = '%s,"%s",%s,$B%d' % (rng['B'], t, rng['E'], r)
+            vals = [t if first else None, rate.upper(), '=COUNTIFS(%s)' % base, '=COUNTIFS(%s,%s,"Yes")' % (base, rng['G']),
                     '=COUNTIFS(%s,%s,"Valid")' % (base, rng['J']), '=COUNTIFS(%s,%s,"Failed")' % (base, rng['J']),
                     '=COUNTIFS(%s,%s,"Error - do not use")' % (base, rng['J']), '=C%d-D%d' % (r, r)]
             for j, v in enumerate(vals, 1):
@@ -155,7 +151,7 @@ def summary_sheet(wb, last, rows):
                 c.font = NORMAL
                 c.border = Border(top=MID if first else THIN, bottom=THIN)
                 c.alignment = LEFT if j == 1 else CENTER
-            ws.cell(row=r, column=1).font = BOLD if first else GREY
+            ws.cell(row=r, column=1).font = BOLD
             ws.cell(row=r, column=8).font = BOLD
             ws.row_dimensions[r].height = 18
             first = False
@@ -163,7 +159,6 @@ def summary_sheet(wb, last, rows):
     for j in range(1, 9):
         c = ws.cell(row=r, column=j)
         c.border = Border(top=DARK, bottom=DARK)
-        c.fill = FIXED_FILL
         if j >= 3:
             L = c.column_letter
             c.value = '=SUM(%s%d:%s%d)' % (L, r0 + 1, L, r - 1)
@@ -173,7 +168,6 @@ def summary_sheet(wb, last, rows):
     ws.row_dimensions[r].height = 20
     ws.cell(row=r + 2, column=1, value='Error = test not to be used (e.g. wrong strain rate). '
             'To test = specimens not tested yet.').font = MUTED
-    ws.freeze_panes = 'A%d' % (r0 + 1)
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
