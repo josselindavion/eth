@@ -10,7 +10,6 @@ import sys
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.worksheet.datavalidation import DataValidation
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -20,16 +19,11 @@ MATERIAL, GRADE, THICK = '2022_05_04_D', 'RA980', '1.4 mm'
 
 RATES = ['slow', 'medium', 'high']
 TYPE_ORDER = ['UT40', 'NT20', 'NT06', 'CHD48', 'SHLD', 'SHMD', 'SHHD', 'MNAK_RECT_FULL', 'MNAK_RECT_HOLE']
-TESTED = ['Yes', 'No']
-RESULTS = ['Valid', 'Failed', 'Error - do not use']
-PROBLEMS = ['Wrong strain rate', 'Fracture outside gauge', 'Slip in the grips', 'DIC / camera problem',
-            'Acquisition / trigger problem', 'Specimen damaged before test', 'Wrong specimen mounted', 'Other']
 
 F = 'Arial'
 BOLD = Font(name=F, bold=True, size=10)
 NORMAL = Font(name=F, size=10)
 GREY = Font(name=F, size=10, color='7F7F7F')
-AUTO = Font(name=F, size=10, italic=True, color='595959')       # computed cells
 MUTED = Font(name=F, size=9, italic=True, color='7F7F7F')
 TITLE = Font(name=F, bold=True, size=16)
 SUB = Font(name=F, size=10, italic=True, color='7F7F7F')
@@ -81,8 +75,7 @@ def specimens_sheet(wb, rows):
         new_rate = prev is None or prev['rate'] != d['rate']
         new_block = prev is None or (prev['type'], prev['angle']) != (d['type'], d['angle'])
         top = DARK if (new_rate and prev) else (MID if new_block else THIN)
-        vals = [k - 1, d['type'], d['angle'], d['index'], d['rate'], d['repeat'], 'No', None, None, None, None,
-                None, '=IF(AND(G%d="Yes",J%d="Valid"),"Yes","No")' % (k, k), None]
+        vals = [k - 1, d['type'], d['angle'], d['index'], d['rate'], d['repeat']] + [None] * 8
         for j, v in enumerate(vals, 1):
             c = ws.cell(row=k, column=j, value=v)
             c.border = Border(top=top, bottom=THIN, left=MID if j == 7 else None)
@@ -91,20 +84,11 @@ def specimens_sheet(wb, rows):
         ws.cell(row=k, column=1).font = GREY
         ws.cell(row=k, column=2).font = BOLD if (new_rate or prev['type'] != d['type']) else NORMAL
         ws.cell(row=k, column=5).value = d['rate'].upper()
-        ws.cell(row=k, column=13).font = AUTO
         ws.cell(row=k, column=14).font = Font(name=F, size=10, italic=True)
         ws.cell(row=k, column=8).number_format = 'yyyy-mm-dd'
         ws.cell(row=k, column=12).number_format = '0'
         ws.row_dimensions[k].height = 18
     last = n + 1
-    for col, items in (('G', TESTED), ('J', RESULTS), ('K', PROBLEMS)):
-        dv = DataValidation(type='list', formula1='"%s"' % ','.join(items), allow_blank=True)
-        dv.error, dv.errorTitle = 'Choose a value from the list (see sheet Legend).', 'Invalid entry'
-        ws.add_data_validation(dv)
-        dv.add('%s2:%s%d' % (col, col, last))
-    dv = DataValidation(type='date', operator='greaterThan', formula1='DATE(2020,1,1)', allow_blank=True)
-    ws.add_data_validation(dv)
-    dv.add('H2:H%d' % last)
     ws.freeze_panes = 'A2'
     ws.sheet_view.showGridLines = False
     ws.page_setup.orientation = 'landscape'
@@ -145,7 +129,7 @@ def summary_sheet(wb, last, rows):
             base = '%s,"%s",%s,$B%d' % (rng['B'], t, rng['E'], r)
             vals = [t if first else None, rate.upper(), '=COUNTIFS(%s)' % base, '=COUNTIFS(%s,%s,"Yes")' % (base, rng['G']),
                     '=COUNTIFS(%s,%s,"Valid")' % (base, rng['J']), '=COUNTIFS(%s,%s,"Failed")' % (base, rng['J']),
-                    '=COUNTIFS(%s,%s,"Error - do not use")' % (base, rng['J']), '=C%d-D%d' % (r, r)]
+                    '=COUNTIFS(%s,%s,"Error*")' % (base, rng['J']), '=C%d-D%d' % (r, r)]
             for j, v in enumerate(vals, 1):
                 c = ws.cell(row=r, column=j, value=v)
                 c.font = NORMAL
@@ -180,19 +164,21 @@ def legend_sheet(wb):
     ws['A1'] = 'HOW TO FILL IN THE SHEET SPECIMENS'
     ws['A1'].font = TITLE
     lines = [
-        ('Columns A–F, M', 'Filled automatically (grey cells, dark header). Do not edit.'),
+        ('Columns A–F', 'The specimens cut (from the cutting registry). Do not edit.'),
         ('Index', 'Index of the specimen: 1–3 slow, 4–6 medium, 7–9 high (shear: 1–2, 4–5, 7–8). '
                   'Repeat = 1st, 2nd, 3rd specimen of the same type, angle, rate.'),
-        ('Columns G–L, N', 'To fill in (white cells, mid-grey header). Use the drop-down lists.'),
-        ('Tested', 'Yes / No (default No).'),
+        ('Columns G–N', 'Free text, empty at the start. Suggested words below; the sheet Summary counts '
+                        'Tested = Yes and Result = Valid / Failed / Error...'),
+        ('Tested', 'Yes / No.'),
         ('Test date', 'Date of the test, yyyy-mm-dd.'),
         ('Test reference (lab PC)', 'Name of the test folder or file on the lab computer.'),
         ('Result', 'Valid: good test, to be used.  Failed: the test went wrong (e.g. fracture outside the gauge, '
                    'slip).  Error - do not use: the test is not what was planned (e.g. wrong strain rate, wrong '
                    'specimen): ignore it.'),
-        ('Problem', 'Reason, if Result is Failed or Error. Details in Comments.'),
+        ('Problem', 'Reason, if Result is Failed or Error, e.g. wrong strain rate, fracture outside gauge, slip '
+                    'in the grips, DIC problem, trigger problem. Details in Comments.'),
         ('Measured rate (1/s)', 'Optional: strain rate actually reached.'),
-        ('Use in analysis', 'Automatic: Yes only if Tested = Yes and Result = Valid.'),
+        ('Use in analysis', 'Yes / No.'),
     ]
     for i, (k, v) in enumerate(lines, 3):
         ws.cell(row=i, column=1, value=k.upper()).font = SECTION
