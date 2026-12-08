@@ -1,0 +1,32 @@
+[
+ {
+  "type": "UT40",
+  "pre_rot": 90,
+  "demand": 10
+ },
+ {
+  "type": "NT20",
+  "pre_rot": 90,
+  "demand": 6
+ },
+ {
+  "type": "NT06",
+  "pre_rot": 90,
+  "demand": 6
+ },
+ {
+  "type": "CHD48",
+  "pre_rot": 90,
+  "demand": 5
+ },
+ {
+  "type": "SHMD",
+  "pre_rot": 90,
+  "demand": 10
+ },
+ {
+  "type": "MNAK_RECT_HOLE",
+  "pre_rot": 90,
+  "demand": 2
+ }
+]

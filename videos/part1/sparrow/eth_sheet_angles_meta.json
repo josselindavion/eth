@@ -1,0 +1,67 @@
+[
+ {
+  "type": "UT40",
+  "pre_rot": 90,
+  "demand": 5
+ },
+ {
+  "type": "UT40",
+  "pre_rot": 45,
+  "demand": 3
+ },
+ {
+  "type": "UT40",
+  "pre_rot": 0,
+  "demand": 2
+ },
+ {
+  "type": "NT20",
+  "pre_rot": 90,
+  "demand": 4
+ },
+ {
+  "type": "NT20",
+  "pre_rot": 30,
+  "demand": 2
+ },
+ {
+  "type": "NT06",
+  "pre_rot": 90,
+  "demand": 4
+ },
+ {
+  "type": "NT06",
+  "pre_rot": 60,
+  "demand": 2
+ },
+ {
+  "type": "CHD48",
+  "pre_rot": 90,
+  "demand": 3
+ },
+ {
+  "type": "CHD48",
+  "pre_rot": 0,
+  "demand": 2
+ },
+ {
+  "type": "SHMD",
+  "pre_rot": 90,
+  "demand": 5
+ },
+ {
+  "type": "SHMD",
+  "pre_rot": 45,
+  "demand": 3
+ },
+ {
+  "type": "SHMD",
+  "pre_rot": 0,
+  "demand": 2
+ },
+ {
+  "type": "MNAK_RECT_HOLE",
+  "pre_rot": 90,
+  "demand": 2
+ }
+]

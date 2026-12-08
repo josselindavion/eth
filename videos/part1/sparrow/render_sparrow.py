@@ -10,6 +10,7 @@ Run:  sparrow -i eth_sheet.json -e 60 -c 30 -s 7   (writes output/sols_eth_sheet
       python3 render_sparrow.py                     -> ../out/sparrow_v2.mp4
 """
 import glob
+import json
 import math
 import os
 import re
@@ -28,9 +29,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'lib'))
 import eth_style as es  # noqa: E402
 
-SOLS = os.path.join(HERE, 'output', 'sols_eth_sheet')
+NAME = sys.argv[1] if len(sys.argv) > 1 else 'eth_sheet'
+SOLS = os.path.join(HERE, 'output', 'sols_' + NAME)
 OUT = os.path.join(HERE, '..', 'out')
-COUNTS = {'UT40': 10, 'NT20': 6, 'NT06': 6, 'CHD48': 5, 'SHMD': 10, 'MNAK_RECT_HOLE': 2}   # = eth_sheet.json
+META = json.load(open(os.path.join(HERE, NAME + '_meta.json')))       # written by make_instance.py
 STRIP_H = 318.0
 S = 2.75                                   # px per mm
 CY = es.H / 2
@@ -65,8 +67,8 @@ def item_shapes(defs):
     """Drawn outline of each item id, in the frame of Sparrow's item shape (offset from the buffered input)."""
     sh = es.load_sheet()
     out = {}
-    for i, t in enumerate(COUNTS):
-        p = affinity.rotate(es.canonical([x for x in sh if x['alias'] == t][0]), 90, origin=(0, 0))
+    for i, m in enumerate(META):
+        p = affinity.rotate(es.canonical([x for x in sh if x['alias'] == m['type']][0]), m['pre_rot'], origin=(0, 0))
         b = p.buffer(1.5, join_style=2).simplify(0.2)
         d = defs[i]
         dx, dy = d.centroid.x - b.centroid.x, d.centroid.y - b.centroid.y
@@ -123,7 +125,7 @@ def main():
         else:
             continue
         prev = k
-    tmp = os.path.join(HERE, '_frames')
+    tmp = os.path.join(HERE, '_frames_' + NAME)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     n = [0]
@@ -263,11 +265,11 @@ def main():
     for _ in range(75):
         frame(seq[-1], Wf)
     os.makedirs(OUT, exist_ok=True)
-    mp4 = os.path.join(OUT, 'sparrow_v2.mp4')
+    mp4 = os.path.join(OUT, 'sparrow_%s.mp4' % NAME)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(es.FPS), '-i', os.path.join(tmp, '%05d.png'),
                     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow', mp4], check=True)
     for k in (100, 400, n[0] - 1):
-        shutil.copy(os.path.join(tmp, '%05d.png' % min(k, n[0] - 1)), os.path.join(OUT, 'sparrow_v2_%05d.png' % k))
+        shutil.copy(os.path.join(tmp, '%05d.png' % min(k, n[0] - 1)), os.path.join(OUT, 'sparrow_%s_%05d.png' % (NAME, k)))
     shutil.rmtree(tmp)
     print(mp4, n[0], 'frames', round(n[0] / es.FPS, 1), 's', 'width', W0, '->', Wf)
 

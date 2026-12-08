@@ -10,7 +10,7 @@
 
 Sparrow for v2: `git clone https://github.com/JeroenGar/sparrow`, in `src/util/svg_exporter.rs` remove
 `&& report_type != ReportType::ExplImproving` (also save the infeasible "improving" states), `cargo build --release`,
-then in `part1/sparrow/`: `sparrow -i eth_sheet.json -e 60 -c 30 -s 7` and `python3 render_sparrow.py`.
+then in `part1/sparrow/`: `python3 make_instance.py` (eth_sheet, eth_sheet_angles), `sparrow -i <name>.json -e 60 -c 30 -s 7` and `python3 render_sparrow.py <name>`.
 
 Rendered videos (`*.mp4`) are not in git. Rushes: USB key `D:\Josselin` (photos, `videos/`).
 Rebuild: `python3 videos/lib/extract_sheet.py`, then the scripts above (needs pycairo, shapely, scipy, ffmpeg).
