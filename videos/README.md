@@ -5,7 +5,12 @@
 | `lib/` | `eth_style.py` (ETH colours, Arial/Liberation Sans, 1920x1080 at 25 fps, specimen outlines), `extract_sheet.py` (real outlines from the SLOWINTFAST_210 DXF) |
 | `style/` | style frames (reference look): title card, geometry card, photo with callouts |
 | `checklist/` | `shot_list.pdf`: photos and videos still to take |
-| `part1/nesting/` | nesting animation: `render_nesting.py plain|obstacles` → `part1/out/nesting_*.mp4` |
+| `part1/nesting/` | v1 nesting animation (own placer, with counters): `render_nesting.py plain|obstacles` |
+| `part1/sparrow/` | **v2 Sparrow animation from a real Sparrow run**: `eth_sheet.json` (39 specimens, strip 318 mm), `render_sparrow.py` → `part1/out/sparrow_v2.mp4` |
+
+Sparrow for v2: `git clone https://github.com/JeroenGar/sparrow`, in `src/util/svg_exporter.rs` remove
+`&& report_type != ReportType::ExplImproving` (also save the infeasible "improving" states), `cargo build --release`,
+then in `part1/sparrow/`: `sparrow -i eth_sheet.json -e 60 -c 30 -s 7` and `python3 render_sparrow.py`.
 
 Rendered videos (`*.mp4`) are not in git. Rushes: USB key `D:\Josselin` (photos, `videos/`).
 Rebuild: `python3 videos/lib/extract_sheet.py`, then the scripts above (needs pycairo, shapely, scipy, ffmpeg).
