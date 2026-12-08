@@ -1,0 +1,5 @@
+# rendered videos and frames are delivered outside git (too large)
+*.mp4
+_frames_*/
+part1/work/*.pkl
+style/_dsc0159.jpg
