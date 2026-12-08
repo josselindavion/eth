@@ -134,9 +134,29 @@ def main():
         ctx = cairo.Context(surf)
         ctx.set_source_rgb(1, 1, 1)
         ctx.paint()
-        ox = es.W / 2 - width * S / 2                    # the strip stays centred while it shrinks
-        oy = CY - STRIP_H * S / 2
+        ox = es.W / 2 - W0 * S / 2                       # left edge fixed: the strip shrinks inside the
+        oy = CY - STRIP_H * S / 2                         # greyed frame of the first (classic) layout
         tx = lambda x, y: (ox + x * S, oy + (STRIP_H - y) * S)   # noqa: E731
+        # greyed frame: size of the sheet with the first, classic placement
+        ctx.set_source_rgba(*hexrgb('#F7F7F7'))
+        ctx.rectangle(ox, oy, W0 * S, STRIP_H * S)
+        ctx.fill()
+        ctx.save()
+        ctx.rectangle(ox + width * S, oy, (W0 - width) * S, STRIP_H * S)
+        ctx.clip()
+        ctx.set_source_rgba(*hexrgb('#BDBDBD'))
+        ctx.set_line_width(1.2)
+        for k in range(int(ox - STRIP_H * S), int(ox + W0 * S) + 20, 16):
+            ctx.move_to(k, oy + STRIP_H * S)
+            ctx.line_to(k + STRIP_H * S, oy)
+        ctx.stroke()
+        ctx.restore()
+        ctx.set_source_rgba(*hexrgb('#9E9E9E'))
+        ctx.set_line_width(2)
+        ctx.set_dash([10, 7])
+        ctx.rectangle(ox, oy, W0 * S, STRIP_H * S)
+        ctx.stroke()
+        ctx.set_dash([])
         ctx.set_source_rgba(*hexrgb('#EFEFEF'))
         ctx.rectangle(ox, oy, width * S, STRIP_H * S)
         ctx.fill()
