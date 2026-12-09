@@ -1,5 +1,5 @@
-"""Render Part 4 (high strain rate testing): every scene to part4/out/scenes/<n>.mp4, then one film with 0.5 s
-dissolves between scenes: part4/out/part4_testing.mp4 (1920x1080, 25 fps, no sound).
+"""Render Part 4 (high strain rate testing): every scene to part4/out/scenes/<n>.mp4, then one film with hard
+cuts between scenes: part4/out/part4_testing.mp4 (1920x1080, 25 fps, no sound).
 
 Run: python3 render_part4.py [scene names to re-render]   (no argument: render the missing scenes only)
 """
@@ -15,9 +15,9 @@ from engine import Writer  # noqa: E402
 OUT = os.path.join(HERE, '..', 'out')
 SC = os.path.join(OUT, 'scenes')
 SCENES = [
-    ('01_title', P.title), ('02_rack_pick', P.rack_pick), ('03_place', P.place), ('04_check', P.check),
-    ('05_test_real', P.test_real), ('06_slowmo', P.slowmo), ('07_broken', P.broken), ('08_removal', P.removal),
-    ('09_end', P.end_card),
+    ('01_title', P.title), ('02_rack', P.rack), ('03_qr', P.qr), ('04_clamp', P.clamp), ('05_check', P.check),
+    ('06_real_speed', P.real_speed), ('07_slowmo', P.slowmo), ('08_fracture', P.fracture),
+    ('09_removal', P.removal), ('10_end', P.end_card),
 ]
 XF = 0.5
 
@@ -39,14 +39,10 @@ def main(force):
         print(name, w.close(), 'frames', flush=True)
     files = [os.path.join(SC, n + '.mp4') for n, _ in SCENES]
     durs = [duration(f) for f in files]
-    # dissolve chain
+    # hard cuts between scenes (the title and end card fade by themselves)
     inputs = sum([['-i', f] for f in files], [])
-    fc, last, off = [], '[0:v]', 0.0
-    for k in range(1, len(files)):
-        off += durs[k - 1] - XF
-        out = '[v%d]' % k
-        fc.append('%s[%d:v]xfade=transition=fade:duration=%g:offset=%.3f%s' % (last, k, XF, off, out))
-        last = out
+    fc = ''.join('[%d:v]' % k for k in range(len(files))) + 'concat=n=%d:v=1:a=0[out]' % len(files)
+    fc, last = [fc], '[out]'
     final = os.path.join(OUT, 'part4_testing.mp4')
     subprocess.run(['ffmpeg', '-v', 'error', '-y'] + inputs + ['-filter_complex', ';'.join(fc), '-map', last,
                     '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags',
