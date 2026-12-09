@@ -56,16 +56,25 @@ def _clean_marker(img, full):
     return out
 
 
+PLATE_TILT = 0.7      # deg, plate edges in the laser camera (top 0.4, bottom 1.0): rotated back
+
+
+def _rot(img, ang, zoom=1.0):
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, zoom)
+    return cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
 def grid_engraving():
     """The test grid planned in the software (7 powers in rows, 20 speeds in columns), then engraved."""
-    for img in frames(REC_GRID, 7.6, 2.4, 532, 284, '', 1.0):
+    for img in frames(REC_GRID, 7.9, 2.0, 532, 284, '', 1.0):
         f = Frame()
-        f.paste_bgr(cv2.resize(_clean_marker(img, False), (W, H), interpolation=cv2.INTER_CUBIC))
+        f.paste_bgr(_rot(cv2.resize(_clean_marker(img, False), (W, H), interpolation=cv2.INTER_CUBIC), PLATE_TILT, 1.03))
         note(f.ctx, 'Test grid: power 20-80 % (rows) x speed 100-2000 mm/s (columns)')
         yield f
-    for img in frames(REC_GRID, 22.0, 15.0, 532, 284, '', 2.0):
+    for img in frames(REC_GRID, 23.7, 13.3, 532, 284, '', 2.5):    # grid overlay hidden from 23.6 s
         f = Frame()
-        f.paste_bgr(cv2.resize(_clean_marker(img, True), (W, H), interpolation=cv2.INTER_CUBIC))
+        f.paste_bgr(_rot(cv2.resize(_clean_marker(img, True), (W, H), interpolation=cv2.INTER_CUBIC), PLATE_TILT, 1.03))
         note(f.ctx, 'Test grid engraved')
         yield f
 
@@ -105,7 +114,7 @@ def microscope():
     cells; then three single cells, each entering with a zoom-dissolve."""
     grid = cv2.imread(os.path.join(ASSETS, 'grid_all.jpg'))
     gh, gw = grid.shape[:2]
-    n = int(5.0 * FPS)
+    n = int(3.5 * FPS)
     last = None
     for i in range(n):
         u = ease_io(i / (n - 1))
@@ -120,15 +129,29 @@ def microscope():
         yield f
     cells = ['mid_white_laser_from_over', 'worst_white_laser_from_over', 'worst_black_laser_from_over']
     for name in cells:
-        img = _fit(cv2.imread(os.path.join(KEY, name + '.jpg')), (200, 200, 200), cover=True)
-        yield from _zoom_dissolve(last, img, 0.6, 'Microscope: single cells')
-        hold = int(1.6 * FPS)
+        img = _fit(_straight_cell(cv2.imread(os.path.join(KEY, name + '.jpg'))), (200, 200, 200), cover=True)
+        yield from _zoom_dissolve(last, img, 0.5, 'Microscope: single cells')
+        hold = int(0.9 * FPS)
         for i in range(hold):
             f = Frame()
             f.paste_bgr(_zoomed(img, 1.0 + 0.03 * i / hold))
             note(f.ctx, 'Microscope: single cells')
             yield f
         last = _zoomed(img, 1.03)
+
+
+def _straight_cell(img):
+    """Rotate a microscope photo of one cell so that the engraved square is straight (top edge of its
+    minimum-area rectangle), zoomed a little so that no corner shows."""
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (0, 0), 6)
+    t = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    t = cv2.morphologyEx(t, cv2.MORPH_OPEN, np.ones((25, 25), np.uint8))
+    cs, _ = cv2.findContours(t, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    box = cv2.boxPoints(cv2.minAreaRect(max(cs, key=cv2.contourArea)))
+    top = box[np.argsort(box[:, 1])[:2]]
+    top = top[np.argsort(top[:, 0])]
+    ang = np.degrees(np.arctan2(top[1, 1] - top[0, 1], top[1, 0] - top[0, 0]))
+    return _rot(img, ang, 1.06)
 
 
 def _zoom_dissolve(a, b, dur, label=None):
@@ -179,100 +202,100 @@ def _compose(A, B):
     return (A3 @ B3)[:2]
 
 
-def speckle_one(d, t_over=1.2, t_zoom=1.8, t_hold=1.3):
-    """Overall photo of the engraved specimen, push-in to the gauge, the microscope close-up dissolves in exactly
-    on top (aligned on the scale marks and the speckle)."""
-    o = cv2.imread(os.path.join(KEY, 'overall_%sperc.jpg' % d))
-    s = cv2.imread(os.path.join(ASSETS, 'speckle_%s.jpg' % d))
-    M = _align(d)
-    oh, ow = o.shape[:2]
-    corners = np.float64([[0, 0, 1], [s.shape[1], 0, 1], [0, s.shape[0], 1], [s.shape[1], s.shape[0], 1]]) @ M.T
-    x0, y0 = corners.min(0)
-    x1, y1 = corners.max(0)
-    y1 = min(y1, oh)                                   # the close-up runs past the bottom of the overall photo
-    start = (ow / 2, oh / 2, oh)
-    vh_end = (y1 - y0) * 1.0
-    vh_end = max(vh_end, (x1 - x0) * H / W)
-    end = ((x0 + x1) / 2, y0 + vh_end / 2, vh_end)
-    lab = 'Speckle density %s %%' % d
+def _qr_tilt(o):
+    """Tilt of the overall photo (deg, atan2 of the should-be-horizontal direction), from the four edges of the
+    engraved QR code, which is square to the specimen axis."""
+    k = 0.5
+    ok, pts = cv2.QRCodeDetector().detect(cv2.resize(o, None, fx=k, fy=k, interpolation=cv2.INTER_AREA))
+    p = pts[0] / k
+    e = [np.degrees(np.arctan2(p[(j + 1) % 4, 1] - p[j, 1], p[(j + 1) % 4, 0] - p[j, 0])) for j in range(4)]
+    ref = [-90, 0, 90, 180]
+    return float(np.mean([((a - r + 180) % 360) - 180 for a, r in zip(e, ref)]))
+
+
+# Tilt of the overall photos (deg): median of the left, right and bottom QR edges (cv2 detector) and of the
+# finder squares (minimum-area rectangles); the top edge of the detector is unreliable here.
+TILT = {'15': -1.2, '20': -1.4, '25': -1.0}
+
+
+class Density:
+    """One density: overall photo + microscope close-up placed on it (SIFT similarity), straightened with the QR
+    tilt, with the start and end windows of the push-in (end: a fixed fraction of the gauge width, so the same physical
+    scale for the three densities)."""
+
+    def __init__(self, d):
+        self.d = d
+        self.o = cv2.imread(os.path.join(KEY, 'overall_%sperc.jpg' % d))
+        self.s = cv2.imread(os.path.join(ASSETS, 'speckle_%s.jpg' % d))
+        self.M = _align(d)
+        self.tilt = TILT[d]
+        oh, ow = self.o.shape[:2]
+        sh, sw = self.s.shape[:2]
+        g = cv2.cvtColor(self.s, cv2.COLOR_BGR2GRAY).astype(float)
+        col = g[int(sh * 0.55):int(sh * 0.9)].mean(0)
+        thr = (np.percentile(col, 10) + np.percentile(col, 90)) / 2
+        inside = np.nonzero(col > thr)[0]
+        xa, xb = inside.min(), inside.max()
+        P = lambda x, y: self.M @ np.array([x, y, 1.0])           # noqa: E731
+        c = P((xa + xb) / 2, sh * 0.5)
+        k = np.hypot(self.M[0, 0], self.M[1, 0])
+        self.gw = (xb - xa) * k                                   # gauge width (overall px)
+        self.c = c
+        self.set_end(0.62)
+        self.start = (ow / 2, oh / 2, ow * 1.0)
+
+    def set_end(self, f):
+        """End window: f x the gauge width, centred on the close-up (0.62 keeps the tall third-of-frame window
+        inside the shortest close-up, the 20 % one)."""
+        self.end = (self.c[0], self.c[1], f * self.gw)
+
+    def render(self, u, pw, ph, a_close):
+        """View at progress u (0 = whole photo, 1 = gauge) in a pw x ph viewport; a_close: opacity of the
+        close-up."""
+        (x0, y0, w0), (x1, y1, w1) = self.start, self.end
+        vw = w0 * (w1 / w0) ** u
+        cx, cy = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+        k = pw / vw
+        R = np.vstack([cv2.getRotationMatrix2D((cx, cy), self.tilt, 1.0), [0, 0, 1]])
+        T = np.array([[k, 0, pw / 2 - k * cx], [0, k, ph / 2 - k * cy], [0, 0, 1]])
+        S = (T @ R)[:2]
+        img = cv2.warpAffine(self.o, S, (pw, ph), flags=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=DARK[::-1])
+        if a_close > 0:
+            SS = _compose(S, self.M)
+            ws = cv2.warpAffine(self.s, SS, (pw, ph), flags=cv2.INTER_AREA)
+            mk = cv2.warpAffine(np.full(self.s.shape[:2], 255, np.uint8), SS, (pw, ph), flags=cv2.INTER_NEAREST)
+            m = (mk > 0)[..., None] * a_close
+            img = (ws * m + img * (1 - m)).astype(np.uint8)
+        return img
+
+
+def speckles(t_over=1.0, t_zoom=2.4, t_hold=1.4):
+    """The three densities side by side, each in a third of the frame: the three push-ins run at the same time,
+    from the whole engraved specimen to the gauge, where the microscope close-up dissolves in on top."""
+    dens = [Density(d) for d in DENS]
+    pw = W // 3
     n0, n1, n2 = (int(round(t * FPS)) for t in (t_over, t_zoom, t_hold))
     for i in range(n0 + n1 + n2):
-        if i < n0:
-            u = 0.0
-        elif i < n0 + n1:
-            u = ease_io((i - n0) / (n1 - 1))
-        else:
-            u = 1.0
-        # interpolate the window geometrically in size, linearly in centre
-        vh = start[2] * (end[2] / start[2]) ** u
-        cx = start[0] + (end[0] - start[0]) * u
-        cy = start[1] + (end[1] - start[1]) * u
-        S = _screen(cx, cy, vh)
-        img = cv2.warpAffine(o, S, (W, H), flags=cv2.INTER_AREA if H / vh < 1 else cv2.INTER_LINEAR,
-                             borderMode=cv2.BORDER_CONSTANT, borderValue=DARK[::-1])
+        u = 0.0 if i < n0 else (ease_io((i - n0) / (n1 - 1)) if i < n0 + n1 else 1.0)
         a = min(1.0, max(0.0, (u - 0.55) / 0.4))
-        if a > 0:
-            SS = _compose(S, M)
-            ws = cv2.warpAffine(s, SS, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_CONSTANT,
-                                borderValue=(0, 0, 0))
-            mk = cv2.warpAffine(np.full(s.shape[:2], 255, np.uint8), SS, (W, H), flags=cv2.INTER_NEAREST)
-            m = (mk > 0)[..., None] * a
-            img = (ws * m + img * (1 - m)).astype(np.uint8)
+        img = np.hstack([dd.render(u, pw, H, a) for dd in dens])
+        img[:, pw - 1:pw + 1] = 255
+        img[:, 2 * pw - 1:2 * pw + 1] = 255
         f = Frame()
         f.paste_bgr(img)
-        note(f.ctx, lab)
+        for j, dd in enumerate(dens):
+            note(f.ctx, 'Speckle %s %%' % dd.d, x=j * pw + 40)
         yield f
 
 
-def speckles():
-    for d in DENS:
-        yield from speckle_one(d)
-
-
-def _gauge_crop(d, size):
-    """Centre of the gauge section of the close-up: 75 % of the gauge width (so the same physical size for the
-    three densities, whatever the magnification), square, at the bottom of the photo (straight gauge)."""
-    s = cv2.imread(os.path.join(ASSETS, 'speckle_%s.jpg' % d))
-    g = cv2.cvtColor(s, cv2.COLOR_BGR2GRAY).astype(float)
-    hh = g.shape[0]
-    col = g[int(hh * 0.55):int(hh * 0.9)].mean(0)
-    thr = (np.percentile(col, 10) + np.percentile(col, 90)) / 2
-    inside = np.nonzero(col > thr)[0]
-    xa, xb = inside.min(), inside.max()
-    w = int(0.75 * (xb - xa))
-    xc = (xa + xb) // 2
-    yb = int(hh * 0.97)
-    return cv2.resize(s[yb - w:yb, xc - w // 2:xc - w // 2 + w], (size, size), interpolation=cv2.INTER_AREA)
-
-
-def choice(dur=4.5):
-    """The three densities side by side at the same scale; 15 and 25 % fade back, 20 % is framed: chosen."""
-    pw = ph = 560
-    gap = 70
-    x0 = (W - 3 * pw - 2 * gap) // 2
-    y0 = 230
-    crops = [_gauge_crop(d, pw) for d in DENS]
+def kept(dur=2.2):
+    """Hard cut to the 20 % close-up, full frame: the density used on all specimens."""
+    dd = Density('20')
+    dd.set_end(1.3)
+    img = dd.render(1.0, W, H, 1.0)
     for i in range(int(dur * FPS)):
-        t = i / FPS
-        u = ease_io((t - 1.2) / 0.6) if t > 1.2 else 0.0
         f = Frame()
-        base = f.bgr.copy()
-        for j, c in enumerate(crops):
-            x = x0 + j * (pw + gap)
-            dim = 0.0 if DENS[j] == '20' else 0.65 * u
-            base[y0:y0 + ph, x:x + pw] = (c * (1 - dim) + 255 * dim).astype(np.uint8)
-        f.paste_bgr(base)
-        cx = f.ctx
-        for j, d in enumerate(DENS):
-            x = x0 + j * (pw + gap)
-            col = es.ETH['blue'] if d == '20' else es.MUTED
-            alpha = 1.0 if d == '20' else 1 - 0.6 * u
-            text(cx, '%s %%' % d, x + pw / 2, y0 - 34, 44, True, color=col, alpha=alpha, anchor='c')
-            if d == '20' and u > 0:
-                cx.set_source_rgba(*rgb(es.ORANGE, u))
-                cx.set_line_width(8)
-                cx.rectangle(x - 6, y0 - 6, pw + 12, ph + 12)
-                cx.stroke()
-                text(cx, 'Chosen', x + pw / 2, y0 + ph + 62, 40, True, color=es.ORANGE, alpha=u, anchor='c')
-        note(cx, 'Speckle density: 15, 20 and 25 %, same scale')
+        f.paste_bgr(img)
+        note(f.ctx, 'Speckle 20 %: used on all specimens')
         yield f

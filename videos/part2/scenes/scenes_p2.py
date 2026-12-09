@@ -151,27 +151,27 @@ CAM_XY = (360, 95)                                    # lens of the camera above
 def rack_pick():
     """Close: the gripper takes the CH; cut to the wide shot on the lift, when the specimen is ~4 cm above the
     rack in both takes (close 48.6 s = wide 24.4 s), same speed on both sides of the cut."""
-    return seq((NEW('planrapprochedebut'), 34.0, 14.6, 2.0), (NEW('plamgrosdebut'), 24.4, 9.6, 2.0))
+    return seq((NEW('planrapprochedebut'), 34.0, 14.6, 3.5), (NEW('plamgrosdebut'), 24.4, 9.6, 3.5))
 
 
 def drawer_in():
     """The robot lays the CH on the jig of the drawer."""
-    return single(NEW('planrapprocheavantgravure'), 4.0, 33.0, 4.0)
+    return single(NEW('planrapprocheavantgravure'), 4.0, 33.0, 6.5)
 
 
 def drawer_close():
     """The drawer slides into the engraver."""
-    return single(NEW('drawerin'), 3.0, 10.5, 1.5)
+    return single(NEW('drawerin'), 3.0, 10.5, 2.5)
 
 
 def drawer_out():
     """The drawer comes out with the engraved CH."""
-    return single(NEW('drawerout'), 7.5, 8.1, 1.2)
+    return single(NEW('drawerout'), 7.5, 8.1, 2.0)
 
 
 def rack_back():
     """The robot sets the engraved CH back in the rack."""
-    return single(NEW('planrapprochefin'), 13.0, 17.0, 2.0)
+    return single(NEW('planrapprochefin'), 13.0, 17.0, 3.5)
 
 
 # ------------------------------------------------------------------ geometry recognition
@@ -192,7 +192,7 @@ def _place(pts, fit, k):
     return q * k
 
 
-def recognition(first=1.8, each=0.5):
+def recognition(first=3.0, each=1.3):
     """Laser camera images of the raw specimens: the DXF outline of the geometry snaps onto each one."""
     fits = json.load(open(os.path.join(ASSETS, 'dxf_fit.json')))
     shapes = A.shapes()
@@ -211,8 +211,9 @@ def recognition(first=1.8, each=0.5):
             f = Frame()
             f.paste_bgr(big)
             c = f.ctx
-            # first image: the outline is traced; the others: it is there at once
-            frac = min(1.0, max(0.0, (t - 0.3) / 0.7)) if j == 0 else 1.0
+            # each image: the raw specimen first, then the outline is traced (slower on the first one), then held
+            t0, tt = (0.5, 1.0) if j == 0 else (0.35, 0.45)
+            frac = min(1.0, max(0.0, (t - t0) / tt))
             c.set_source_rgba(*rgb(es.ORANGE, 1))
             c.set_line_width(4)
             for r in rings:

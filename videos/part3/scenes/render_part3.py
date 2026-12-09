@@ -16,7 +16,7 @@ OUT = os.path.join(HERE, '..', 'out')
 SC = os.path.join(OUT, 'scenes')
 SCENES = [
     ('01_title', P.title), ('02_grid', P.grid_engraving), ('03_microscope', P.microscope),
-    ('04_speckles', P.speckles), ('05_choice', P.choice), ('06_end', P.end_card),
+    ('04_speckles', P.speckles), ('05_kept', P.kept), ('06_end', P.end_card),
 ]
 
 

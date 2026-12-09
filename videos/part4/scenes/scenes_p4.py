@@ -64,14 +64,14 @@ D154 = os.path.join(KEY, 'videos', 'DSC_0154.MOV')   # close-up of the same rack
 def pick():
     """Close-up (DSC_0154): the gripper goes down into the slot and closes (green LED); cut to bien2 (wide) when
     its gripper LED turns green too, the specimen comes out of the rack and is carried to the machine."""
-    return seq((D154, 11.0, 6.7, 1.5, '', 'Specimen taken from the rack'), (B2, 30.5, 21.5, 3.0))
+    return seq((D154, 11.0, 6.7, 2.5, '', 'Specimen taken from the rack'), (B2, 30.5, 21.5, 5.0))
 
 
 def to_cameras():
     """bien2 brings the specimen under the upper grip; cut on the same move to bien (other angle), 1 s before it
-    stops there, same speed on both sides of the cut. Then the lights flash (22.9-25.7 s in bien): the front and
+    stops there, same speed on both sides of the cut. Robot moves sped up (v3). Then the lights flash (22.9-25.7 s in bien): the front and
     side cameras read the QR code."""
-    return seq((B2, 52.0, 4.5, 1.5), (B1, 21.0, 1.8, 1.5), (B1, 22.8, 3.0, 1.0, '', 'QR code read'))
+    return seq((B2, 52.0, 4.5, 2.5), (B1, 21.0, 1.8, 2.5), (B1, 22.8, 3.0, 1.0, '', 'QR code read'))
 
 
 def qr_software():
@@ -93,7 +93,7 @@ def qr_software():
 def to_grips():
     """bien: the robot carries the specimen to the open grips (wide), then close: it holds it between the grips,
     the grips close, the gripper opens and leaves."""
-    return seq((B1, 25.8, 8.2, 1.5), (B1, 54.0, 52.0, 3.0, '', 'Specimen clamped in the grips'))
+    return seq((B1, 25.8, 8.2, 2.5), (B1, 54.0, 52.0, 5.0, '', 'Specimen clamped in the grips'))
 
 
 def test_run():
@@ -105,8 +105,8 @@ def test_run():
 
 def unload():
     """bien: the gripper takes the upper half out; cut to bien2 (other angle) for the lower half."""
-    return seq((B1, 341.0, 24.0, 2.5, '', 'Broken halves taken out'),
-               (B2, 443.0, 27.0, 2.0, '', 'Broken halves taken out'))
+    return seq((B1, 341.0, 24.0, 4.0, '', 'Broken halves taken out'),
+               (B2, 443.0, 27.0, 4.0, '', 'Broken halves taken out'))
 
 
 # ------------------------------------------------------------------ DIC + force-displacement
