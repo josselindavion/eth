@@ -58,15 +58,20 @@ def seq(*shots):
 
 
 # ------------------------------------------------------------------ the cycle
+D154 = os.path.join(KEY, 'videos', 'DSC_0154.MOV')   # close-up of the same rack, the gripper goes into a slot
+
+
 def pick():
-    """bien2, wide: the gripper goes down into the rack and lifts the UT40 out."""
-    return single(B2, 14.0, 36.0, 3.0, label='Specimen taken from the rack')
+    """Close-up (DSC_0154): the gripper goes down into the slot and closes (green LED); cut to bien2 (wide) when
+    its gripper LED turns green too, the specimen comes out of the rack and is carried to the machine."""
+    return seq((D154, 11.0, 6.7, 1.5, '', 'Specimen taken from the rack'), (B2, 30.5, 21.5, 3.0))
 
 
 def to_cameras():
-    """bien2 carries the specimen away from the rack; cut (same move) to bien, where it arrives in front of the
-    cameras and the lights flash for the QR code."""
-    return seq((B2, 50.0, 7.0, 1.5), (B1, 16.0, 7.5, 1.0, '', 'QR code read'))
+    """bien2 brings the specimen under the upper grip; cut on the same move to bien (other angle), 1 s before it
+    stops there, same speed on both sides of the cut. Then the lights flash (22.9-25.7 s in bien): the front and
+    side cameras read the QR code."""
+    return seq((B2, 52.0, 4.5, 1.5), (B1, 21.0, 1.8, 1.5), (B1, 22.8, 3.0, 1.0, '', 'QR code read'))
 
 
 def qr_software():
@@ -88,7 +93,7 @@ def qr_software():
 def to_grips():
     """bien: the robot carries the specimen to the open grips (wide), then close: it holds it between the grips,
     the grips close, the gripper opens and leaves."""
-    return seq((B1, 23.5, 10.5, 1.5), (B1, 54.0, 52.0, 3.0, '', 'Specimen clamped in the grips'))
+    return seq((B1, 25.8, 8.2, 1.5), (B1, 54.0, 52.0, 3.0, '', 'Specimen clamped in the grips'))
 
 
 def test_run():
