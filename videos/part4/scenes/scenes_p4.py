@@ -153,16 +153,27 @@ def end_card(dur=3.0):
 
 
 # ------------------------------------------------------------------ the cycle
+# Main camera: DSC_0155 then DSC_0156 (same tripod, one continuous cycle). Other angles are cut in on the action
+# (multi-camera edit) or shown side by side only where they are synchronised (light of the high-speed camera).
+ASSETS = os.path.join(HERE, '..', 'assets')
+S2673, S2677, S2678 = (os.path.join(ASSETS, 'stab_%s.mp4' % n) for n in ('IMG_2673', 'IMG_2677', 'IMG_2678'))
+LIGHT_156, LIGHT_176 = 379.32, 360.44                # the high-speed camera light comes on (same event)
+
+
+def seq(*shots):
+    for path, ss, dur, speed, pre, label in shots:
+        yield from single(path, ss, dur, speed, pre, label)
+
+
 def rack():
-    """Wide view (behind the grips) then close-up of the gripper in the rack."""
-    yield from single(V155, 20.0, 10.0, 2.0, speed_tag='×2')
-    yield from single(V166, 5.0, 14.0, 2.0, speed_tag='×2')
+    """Close-up: the gripper takes the specimen; cut on the lift to the wide shot, the robot carries it away."""
+    return seq((V166, 1.0, 16.0, 3.0, '', None), (V155, 26.0, 16.0, 3.0, '', None))
 
 
 def qr():
-    """The robot holds the specimen in front of the QR camera: the light flashes, the code is read."""
-    yield from single(V155, 721.5, 11.0, 1.0, pre='crop=1280:720:200:0', label='QR code read in front of the camera')
-    yield from gui_qr()
+    """Same camera, closer: the specimen held in front of the QR camera, the light flashes (48–51 s)."""
+    yield from single(V155, 43.5, 9.5, 1.0, 'crop=1280:720:200:0', 'QR code read')
+    yield from gui_qr(46.0, 3.6)
 
 
 def gui_qr(ss=44.0, dur=6.0):
@@ -173,19 +184,16 @@ def gui_qr(ss=44.0, dur=6.0):
     for i in range(n):
         f = Frame((236, 236, 236))
         big = cv2.resize(cams[i], (int(395 * 1.9), int(450 * 1.9)), interpolation=cv2.INTER_CUBIC)
-        put(f, big, 120, (H - big.shape[0]) // 2)
+        put(f, big, 160, (H - big.shape[0]) // 2)
         fl = cv2.resize(field[i], (180 * 4, 44 * 4), interpolation=cv2.INTER_CUBIC)
-        put(f, fl, 1040, 560)
-        text(f.ctx, 'Front and side cameras', 120, 70, 26, color=es.MUTED)
-        text(f.ctx, 'Machine software · QR code read', 1040, 520, 26, color=es.MUTED)
+        put(f, fl, 1060, 452)
         yield f
 
 
 def clamp():
-    """Insertion and clamping seen by three cameras."""
-    return panels([(V155, 72.0, 46.0, 'crop=640:1080:200:0', 4.0, 'Camera 1 · ×4'),
-                   (os.path.join(RUSH, 'IMG_2673.MOV'), 1.0, 28.0, '', 2.5, 'Camera 2 · ×2.5'),
-                   (V176, 88.0, 38.0, ROT176, 3.4, 'Camera 3 · ×3.4')], label='Insertion and clamping')
+    """Insertion and clamping: main camera, stabilised close-up, main camera again."""
+    return seq((V155, 62.0, 22.0, 4.0, '', None), (S2673, 0.0, 20.0, 3.0, '', None),
+               (V155, 100.0, 22.0, 4.0, '', None))
 
 
 # ------------------------------------------------------------------ specimen check (high-speed camera)
@@ -241,10 +249,10 @@ def check(dur=6.0):
 
 
 # ------------------------------------------------------------------ real speed, slow motion, fracture, removal
-def real_speed():
-    """Two cameras at real speed: the lights of the high-speed camera come on, the test lasts about 2 ms."""
-    return panels([(V156, 377.0, 4.6, 'crop=960:1080:150:0', 1.0, 'Camera 1 · real speed'),
-                   (V176, 358.6, 4.6, ROT176, 1.0, 'Camera 3 · real speed')], label='Test (lasts about 2 ms)')
+def real_speed(before=1.4, dur=4.2):
+    """Two cameras side by side, synchronised on the light of the high-speed camera."""
+    return panels([(V156, LIGHT_156 - before, dur, 'crop=960:1080:150:0', 1.0, None),
+                   (V176, LIGHT_176 - before, dur, ROT176, 1.0, None)], label='Real speed: the test lasts 2 ms')
 
 
 def test_data():
@@ -312,12 +320,12 @@ def slowmo(hold=1.6):
 
 
 def fracture():
-    return panels([(V176, 368.6, 4.4, ROT176, 1.0, 'Camera 3'),
-                   (V156, 405.0, 6.8, 'crop=960:1080:150:0', 2.0, 'Camera 1 · ×2')], label='Fracture')
+    """Closer view (turned upright): the two halves separate."""
+    return single(V176, 368.8, 4.4, 1.0, 'crop=608:1080:346:0,transpose=1')
 
 
 def removal():
-    return panels([(os.path.join(RUSH, 'IMG_2677.MOV'), 6.0, 11.0, '', 1.5, 'Upper half · ×1.5'),
-                   (os.path.join(RUSH, 'IMG_2678.MOV'), 10.0, 10.5, '', 1.4, 'Lower half · ×1.4'),
-                   (V156, 410.0, 76.0, 'crop=640:1080:240:0', 10.0, 'Camera 1 · ×10')],
-                  label='Both halves removed, next specimen')
+    """Main camera, close-ups of the upper then the lower half being taken out, main camera to the empty grips."""
+    return seq((V156, 405.5, 10.5, 3.0, '', None), (S2677, 1.5, 9.5, 2.0, '', None),
+               (V156, 440.0, 20.0, 4.0, '', None), (S2678, 0.0, 10.5, 2.0, '', None),
+               (V156, 478.0, 10.0, 2.0, '', None))
