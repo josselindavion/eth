@@ -19,6 +19,13 @@ Rebuild: `python3 videos/lib/extract_sheet.py`, then the scripts above (needs py
 `part1/scenes/`: `prep_photos.py` (photos from the USB key → `part1/assets/`), `align.py`, then `render_part1.py`
 (needs `sparrow_v3.mp4` and `sparrow_angles_v1.mp4`, the reaming clip IMG_2607 and the ETH logo in `part1/assets/eth_logo.png`).
 
+## Part 2 – laser engraving
+
+`part2/scenes/`: `fit_dxf.py` (DXF outlines fitted on the laser-camera images img3–img6 → `part2/assets/dxf_fit.json`),
+`scenes_p2.py`, `render_part2.py` → `part2/out/part2_laser_engraving.mp4`. Needs the key staged in
+`/mnt/user-data/uploads/Josselin/videos` (DSC_0150, DSC_0162, img3–img6, the two screen recordings of 2026-12-09,
+`_proxy/DSC_0149.mp4`, `_proxy/DSC_0151.mp4`).
+
 ## Footage rules
 
 - No iPhone photos or videos (IMG_*) in the films from 2026-12-09 on. Part 1 still uses two iPhone sources, to replace: the reaming clip IMG_2607 and the cut-sheet photo IMG_2527.HEIC.

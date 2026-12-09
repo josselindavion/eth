@@ -1,0 +1,62 @@
+{
+ "img1": {
+  "geometry": "CHD48",
+  "score": 0.6675260663032532,
+  "rot": 270,
+  "mirror": false,
+  "scale": 3.2749999999999986,
+  "offset": [
+   266.3915999999999,
+   119.12500000000037
+  ],
+  "best_geometry": "NT06"
+ },
+ "img3": {
+  "geometry": "NT20",
+  "score": 0.6548265218734741,
+  "rot": 270,
+  "mirror": false,
+  "scale": 3.2499999999999987,
+  "offset": [
+   269.068,
+   119.75
+  ],
+  "best_geometry": "NT20"
+ },
+ "img4": {
+  "geometry": "UT40",
+  "score": 0.7671685814857483,
+  "rot": 270,
+  "mirror": false,
+  "scale": 3.2749999999999986,
+  "offset": [
+   268.3924501237325,
+   119.12545664790721
+  ],
+  "best_geometry": "UT40"
+ },
+ "img5": {
+  "geometry": "SHMD",
+  "score": 0.6818627119064331,
+  "rot": 270,
+  "mirror": false,
+  "scale": 3.2499999999999987,
+  "offset": [
+   269.28049999999996,
+   119.75000000000074
+  ],
+  "best_geometry": "SHMD"
+ },
+ "img6": {
+  "geometry": "NT06",
+  "score": 0.7641509175300598,
+  "rot": 270,
+  "mirror": false,
+  "scale": 3.2749999999999986,
+  "offset": [
+   267.3915999999998,
+   119.125
+  ],
+  "best_geometry": "NT06"
+ }
+}
