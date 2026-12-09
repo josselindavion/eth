@@ -19,6 +19,13 @@ Rebuild: `python3 videos/lib/extract_sheet.py`, then the scripts above (needs py
 `part1/scenes/`: `prep_photos.py` (photos from the USB key → `part1/assets/`), `align.py`, then `render_part1.py`
 (needs `sparrow_v3.mp4` and `sparrow_angles_v1.mp4`, the reaming clip IMG_2607 and the ETH logo in `part1/assets/eth_logo.png`).
 
+## Part 3 – engraving test
+
+`part3/scenes/`: `scenes_p3.py`, `render_part3.py` → `part3/out/part3_engraving_test.mp4`. Needs the screen recording
+`Screen Recording 2026-12-09 170009.mp4`, `white_laser_all`, `mid_/worst_*_laser_from_over`, `overall_*perc` and
+`speckle_*perc` from the key; downscaled copies in `part3/assets/` (not in git: speckle_15/20/25.jpg at 4000 px,
+grid_all.jpg at 7680 px wide).
+
 ## Part 4 – 50 kN quasi-static test
 
 `part4/scenes/`: `scenes_p4.py`, `vtkdic.py` (reader for the binary VTK meshes of the DIC software),
