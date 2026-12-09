@@ -41,7 +41,15 @@ def canonical(piece):
     """Specimen polygon rotated back to its catalogue pose (long axis horizontal), centred on (0, 0)."""
     p = affinity.rotate(piece['poly'], -piece['rot'], origin='centroid')
     c = p.minimum_rotated_rectangle.centroid
-    return affinity.translate(p, -c.x, -c.y)
+    p = affinity.translate(p, -c.x, -c.y)
+    # notch code on top: the end with more outline vertices (the code notches) goes up
+    y0, y1 = p.bounds[1], p.bounds[3]
+    h = 0.12 * (y1 - y0)
+    top = sum(1 for x, y in p.exterior.coords if y > y1 - h)
+    bot = sum(1 for x, y in p.exterior.coords if y < y0 + h)
+    if bot > top:
+        p = affinity.rotate(p, 180, origin=(0, 0))
+    return p
 
 
 def svg_path(poly, sx=1.0, sy=-1.0, ox=0.0, oy=0.0):
