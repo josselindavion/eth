@@ -19,6 +19,13 @@ Rebuild: `python3 videos/lib/extract_sheet.py`, then the scripts above (needs py
 `part1/scenes/`: `prep_photos.py` (photos from the USB key → `part1/assets/`), `align.py`, then `render_part1.py`
 (needs `sparrow_v3.mp4` and `sparrow_angles_v1.mp4`, the reaming clip IMG_2607 and the ETH logo in `part1/assets/eth_logo.png`).
 
+## Part 4 – 50 kN quasi-static test
+
+`part4/scenes/`: `scenes_p4.py`, `vtkdic.py` (reader for the binary VTK meshes of the DIC software),
+`render_part4.py` → `part4/out/part4_50kN_test.mp4`. Needs the proxies `bien.mp4`, `bien2.mp4`, the screen recording
+`Recording 2026-12-08 173103.mp4` and, from `50KNTESTS/UT40_030/2022_05_04_D_UT40_030_003`, the DIC file, the front
+images 0–206 (even) and 390–407, and the meshes 2–206 (even) and 396, staged in `/mnt/user-data/uploads/Josselin`.
+
 ## Part 2 – laser engraving
 
 `part2/scenes/`: `fit_dxf.py` (DXF outlines fitted on the laser-camera images img3–img6 → `part2/assets/dxf_fit.json`),
