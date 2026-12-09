@@ -149,29 +149,14 @@ CAM_XY = (360, 95)                                    # lens of the camera above
 
 
 def rack_pick():
-    """Wide: the robot reaches the rack; close: the gripper takes the CH; wide: it lifts it and leaves."""
-    return seq((NEW('plamgrosdebut'), 13.0, 9.0, 2.5), (NEW('planrapprochedebut'), 37.0, 14.0, 2.0),
-               (NEW('plamgrosdebut'), 25.0, 9.0, 2.5))
+    """Close: the gripper takes the CH; cut to the wide shot on the lift, when the specimen is ~4 cm above the
+    rack in both takes (close 48.6 s = wide 24.4 s), same speed on both sides of the cut."""
+    return seq((NEW('planrapprochedebut'), 34.0, 14.6, 2.0), (NEW('plamgrosdebut'), 24.4, 9.6, 2.0))
 
 
 def drawer_in():
-    """The robot lays the specimen on the jig of the drawer, then push-in on the camera above the drawer."""
-    yield from single(NEW('planrapprocheavantgravure'), 4.0, 33.0, 4.0)
-    fr = frames(V150, 33.5, 2.6, W, H, '', 1.0)
-    n = len(fr)
-    nz = int(1.3 * FPS)
-    for i, img in enumerate(fr):
-        k = max(0, i - (n - nz))
-        if k:
-            u = (k / nz) ** 2
-            z = 1 + 2.6 * u
-            cx = W / 2 + (CAM_XY[0] - W / 2) * min(1.0, 1.4 * u)
-            cy = H / 2 + (CAM_XY[1] - H / 2) * min(1.0, 1.4 * u)
-            M = np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]])
-            img = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        f = Frame()
-        f.paste_bgr(img)
-        yield f
+    """The robot lays the CH on the jig of the drawer."""
+    return single(NEW('planrapprocheavantgravure'), 4.0, 33.0, 4.0)
 
 
 def drawer_close():
@@ -180,17 +165,17 @@ def drawer_close():
 
 
 def drawer_out():
-    """The drawer opens with the engraved specimen; the robot takes it out."""
-    return seq((NEW('drawerout'), 7.5, 8.1, 1.2), (V151, 173.0, 34.0, 5.0))
+    """The drawer comes out with the engraved CH."""
+    return single(NEW('drawerout'), 7.5, 8.1, 1.2)
 
 
 def rack_back():
-    """The robot brings the engraved specimen back (wide) and sets it in the rack (close)."""
-    return seq((V149, 332.0, 9.0, 3.0), (NEW('planrapprochefin'), 13.0, 17.0, 2.0))
+    """The robot sets the engraved CH back in the rack."""
+    return single(NEW('planrapprochefin'), 13.0, 17.0, 2.0)
 
 
 # ------------------------------------------------------------------ geometry recognition
-RECOG = [('img4', 'UT40'), ('img3', 'NT20'), ('img6', 'NT06'), ('img5', 'SH')]
+RECOG = [('ch_lasercam', 'CH'), ('img4', 'UT40'), ('img3', 'NT20'), ('img6', 'NT06'), ('img5', 'SH')]
 
 
 def _rings(poly):
@@ -211,9 +196,10 @@ def recognition(first=1.8, each=0.5):
     """Laser camera images of the raw specimens: the DXF outline of the geometry snaps onto each one."""
     fits = json.load(open(os.path.join(ASSETS, 'dxf_fit.json')))
     shapes = A.shapes()
-    key = {'SH': 'SHMD'}
+    key = {'SH': 'SHMD', 'CH': 'CHD48'}
     for j, (name, geo) in enumerate(RECOG):
-        img = cv2.imread(os.path.join(KEY, name + '.jpg'))
+        src = os.path.join(ASSETS, name + '.png') if name == 'ch_lasercam' else os.path.join(KEY, name + '.jpg')
+        img = cv2.imread(src)
         k = W / img.shape[1]
         big = cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4)
         rings = [_place(r, fits[name], k) for r in _rings(shapes[key.get(geo, geo)])]
