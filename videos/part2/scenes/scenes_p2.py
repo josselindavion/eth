@@ -115,7 +115,7 @@ def still(img, dur, label=None):
 
 # ------------------------------------------------------------------ title / end
 def title(dur=3.0):
-    lines = [('Part 2', 470, 30, False, es.MUTED), ('Laser engraving', 545, 84, True, INK),
+    lines = [('Part 2', 470, 30, False, es.MUTED), ('Laser engraving', 545, 84, True, es.ETH['blue']),
              ('Speckle pattern and QR codes, loaded by the robot', 605, 34, False, es.MUTED)]
     for i in range(int(dur * FPS)):
         t = i / FPS
@@ -140,27 +140,26 @@ def end_card(dur=3.0):
 
 
 # ------------------------------------------------------------------ robot and drawer
-# DSC_0149 (wide view of the rack): 332–354 s the robot puts an engraved specimen back, 357–382 s it takes the
-# next raw one. The film starts with the pick and ends with the put-back.
-def rack_pick():
-    """The robot takes a raw specimen from the rack."""
-    return single(V149, 357.0, 25.0, 3.0)
-
-
-def rack_back():
-    """End: the robot puts the engraved specimen back in the rack."""
-    return single(V149, 332.0, 22.0, 3.0)
-
-
+# New shots of one CH specimen (2026-12-09 evening): plamgrosdebut (wide, rack), planrapprochedebut (close, rack),
+# planrapprocheavantgravure (close, drawer), drawerin, drawerout, planrapprochefin (close, rack).
+# Older shots fill the two gaps: the push-in on the camera above the drawer (DSC_0150) and the robot taking the
+# specimen out of the drawer (DSC_0151); the wide view of the put-back is DSC_0149.
+NEW = lambda n: os.path.join(KEY, n + '.MOV')         # noqa: E731
 CAM_XY = (360, 95)                                    # lens of the camera above the drawer, in DSC_0150
 
 
+def rack_pick():
+    """Wide: the robot reaches the rack; close: the gripper takes the CH; wide: it lifts it and leaves."""
+    return seq((NEW('plamgrosdebut'), 13.0, 9.0, 2.5), (NEW('planrapprochedebut'), 37.0, 14.0, 2.0),
+               (NEW('plamgrosdebut'), 25.0, 9.0, 2.5))
+
+
 def drawer_in():
-    """The robot puts the specimen on the jig of the drawer; push in on the camera above the drawer."""
-    yield from single(V150, 1.0, 29.0, 4.0)
-    fr = frames(V150, 30.0, 6.0, W, H, '', 1.5)
+    """The robot lays the specimen on the jig of the drawer, then push-in on the camera above the drawer."""
+    yield from single(NEW('planrapprocheavantgravure'), 4.0, 33.0, 4.0)
+    fr = frames(V150, 33.5, 2.6, W, H, '', 1.0)
     n = len(fr)
-    nz = int(1.2 * FPS)
+    nz = int(1.3 * FPS)
     for i, img in enumerate(fr):
         k = max(0, i - (n - nz))
         if k:
@@ -176,8 +175,18 @@ def drawer_in():
 
 
 def drawer_close():
-    """Back to the drawer: it slides into the engraver."""
-    return single(V150, 40.0, 11.0, 1.5)
+    """The drawer slides into the engraver."""
+    return single(NEW('drawerin'), 3.0, 10.5, 1.5)
+
+
+def drawer_out():
+    """The drawer opens with the engraved specimen; the robot takes it out."""
+    return seq((NEW('drawerout'), 7.5, 8.1, 1.2), (V151, 173.0, 34.0, 5.0))
+
+
+def rack_back():
+    """The robot brings the engraved specimen back (wide) and sets it in the rack (close)."""
+    return seq((V149, 332.0, 9.0, 3.0), (NEW('planrapprochefin'), 13.0, 17.0, 2.0))
 
 
 # ------------------------------------------------------------------ geometry recognition
@@ -218,7 +227,7 @@ def recognition(first=1.8, each=0.5):
             c = f.ctx
             # first image: the outline is traced; the others: it is there at once
             frac = min(1.0, max(0.0, (t - 0.3) / 0.7)) if j == 0 else 1.0
-            c.set_source_rgba(*rgb('#3D8BFF', 1))
+            c.set_source_rgba(*rgb(es.ORANGE, 1))
             c.set_line_width(4)
             for r in rings:
                 m = max(2, int(len(r) * frac))
@@ -247,11 +256,6 @@ def engraving():
     yield from single(REC_LASER, 357.0, 105.0, 20.0, CAM, 'Speckle pattern')   # the laser spot fills the gauge
     yield from single_clean(REC_LASER, 628.6, 5.1, 1.5, 'QR codes')        # left code
     yield from single_clean(REC_LASER, 665.7, 5.3, 1.5, 'QR codes')        # right code
-
-
-def drawer_out():
-    """The drawer opens; the robot takes the engraved specimen out."""
-    return single(V151, 161.0, 46.0, 4.0)
 
 
 # ------------------------------------------------------------------ close-up with the zones

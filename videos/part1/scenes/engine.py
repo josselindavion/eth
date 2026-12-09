@@ -97,9 +97,9 @@ class Writer:
         return self.n
 
 
-# ------------------------------------------------------------------ text and labels (ETH CD: Arial / Liberation Sans)
+# ------------------------------------------------------------------ text and labels (deck font: Calibri, rendered with Carlito)
 def font(ctx, size, bold=False):
-    ctx.select_font_face('Liberation Sans', cairo.FONT_SLANT_NORMAL,
+    ctx.select_font_face(es.FONT_FACE, cairo.FONT_SLANT_NORMAL,
                          cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
     ctx.set_font_size(size)
 
@@ -135,24 +135,23 @@ def label(ctx, s, x, y, size=26, alpha=1.0, fill=BLUE, color='#FFFFFF', anchor='
     return w, h
 
 
-def caption(ctx, title, sub=None, t=1.0, x=96, y=None):
-    """Lower third: blue title box (+ white sub box), slides in with t in [0, 1]."""
-    a = ease_out(t)
-    y = H - 96 - (150 if sub else 92) if y is None else y
-    dx = -40 * (1 - a)
-    w, h = label(ctx, title, x + dx, y, 38, alpha=a)
-    if sub:
-        font(ctx, 26)
-        e = ctx.text_extents(sub)
-        ctx.set_source_rgba(1, 1, 1, 0.94 * a)
-        ctx.rectangle(x + dx, y + h, e.x_advance + 52, 50)
-        ctx.fill()
-        text(ctx, sub, x + dx + 26, y + h + 34, 26, alpha=a)
+def caption(ctx, title, sub=None, t=1.0, x=48, y=None):
+    """Small factual label, white on dark, bottom-left, no animation (sub kept for the call sites, not shown)."""
+    if t < 0.5:
+        return
+    size = 26
+    y = H - 64 if y is None else y
+    font(ctx, size)
+    e = ctx.text_extents(title)
+    ctx.set_source_rgba(0, 0, 0, 0.62)
+    ctx.rectangle(x - 14, y - size - 8, e.x_advance + 28, size + 24)
+    ctx.fill()
+    text(ctx, title, x, y, size, color='#FFFFFF')
 
 
 def corner_tag(ctx, s, alpha=1.0):
-    """Small section tag, top-left (identifies the sequence on every shot)."""
-    label(ctx, s, 96, 72, 22, alpha=alpha)
+    """Section tags are no longer shown (sober style agreed for all parts)."""
+    return
 
 
 def logo(frame, img, x, y, h, alpha=1.0):

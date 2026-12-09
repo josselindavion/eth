@@ -1,5 +1,5 @@
-"""Render Part 1 (specimen manufacturing): every scene to part1/out/scenes/<n>.mp4, then one film with 0.5 s
-dissolves between scenes: part1/out/part1_specimen_manufacturing.mp4 (1920x1080, 25 fps, no sound).
+"""Render Part 1 (specimen manufacturing): every scene to part1/out/scenes/<n>.mp4, then one film with hard
+cuts between scenes: part1/out/part1_specimen_manufacturing.mp4 (1920x1080, 25 fps, no sound).
 
 Run: python3 render_part1.py [scene names to re-render]   (no argument: render the missing scenes only)
 """
@@ -42,14 +42,10 @@ def main(force):
         print(name, w.close(), 'frames', flush=True)
     files = [os.path.join(SC, n + '.mp4') for n, _ in SCENES]
     durs = [duration(f) for f in files]
-    # dissolve chain
+    # hard cuts (sober style agreed for all parts)
     inputs = sum([['-i', f] for f in files], [])
-    fc, last, off = [], '[0:v]', 0.0
-    for k in range(1, len(files)):
-        off += durs[k - 1] - XF
-        out = '[v%d]' % k
-        fc.append('%s[%d:v]xfade=transition=fade:duration=%g:offset=%.3f%s' % (last, k, XF, off, out))
-        last = out
+    fc = [''.join('[%d:v]' % k for k in range(len(files))) + 'concat=n=%d:v=1:a=0[out]' % len(files)]
+    last = '[out]'
     final = os.path.join(OUT, 'part1_specimen_manufacturing.mp4')
     subprocess.run(['ffmpeg', '-v', 'error', '-y'] + inputs + ['-filter_complex', ';'.join(fc), '-map', last,
                     '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags',

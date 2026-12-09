@@ -1,7 +1,7 @@
 """ETH corporate-design constants and helpers shared by all video parts.
 
 Colours: the 7 ETH CD colours (ethz.ch corporate design); at most two per scene; white text on colour.
-Font: Arial (CD alternative to DIN Next); rendered here with Liberation Sans (same metrics as Arial).
+Font: Calibri as in the IFC slide deck, rendered with Carlito (same metrics).
 """
 import pickle
 import os
@@ -10,14 +10,19 @@ from shapely import affinity
 
 W, H, FPS = 1920, 1080, 25
 
+# Palette of the IFC slide deck (IFC_slides_Josselin_v25.pptx), so the films match the presentation:
+# navy titles and labels, orange accent, light-blue fills, grey specimens, red for "bad".
 ETH = {
-    'blue': '#215CAF', 'petrol': '#007894', 'green': '#627313', 'bronze': '#8E6713',
-    'red': '#B7352D', 'purple': '#A7117A', 'grey': '#6F6F6F',
+    'blue': '#1F497D', 'petrol': '#3F5F8F', 'green': '#627313', 'bronze': '#C8743C',
+    'red': '#C00000', 'purple': '#7A40A1', 'grey': '#787A81',
 }
-BLUE_LIGHT = '#D3DEEF'      # lighter shade of ETH Blue for fills (graphics only)
+ORANGE = '#C8743C'
+BLUE_MID = '#849DC5'
+BLUE_LIGHT = '#DCE6F2'      # light navy for fills (graphics only)
 INK = '#000000'
-MUTED = '#6F6F6F'
-FONT = "'Liberation Sans', Arial, sans-serif"
+MUTED = '#595959'
+FONT_FACE = 'Carlito'       # metric clone of Calibri, the deck font
+FONT = "'Carlito', 'Calibri', sans-serif"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(HERE, '..', 'part1', 'work')

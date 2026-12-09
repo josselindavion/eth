@@ -63,20 +63,17 @@ def draw_specimen(ctx, poly, sx, ox, oy, stroke_t=1.0, fill_a=1.0, lw=3.0, fill=
 
 
 # ------------------------------------------------------------------ S0 title
-def title(dur=3.4):
+def title(dur=3.0):
+    """Plain title slate, same as the other parts."""
+    lines = [('Part 1', 470, 30, False, es.MUTED), ('Specimen manufacturing', 545, 84, True, es.ETH['blue']),
+             ('Geometries, nesting, waterjet cutting and pre-treatment', 605, 34, False, es.MUTED)]
     for i in range(int(dur * FPS)):
         t = i / FPS
         f = Frame()
-        c = f.ctx
-        logo(f, LOGO, 60, 30, 130)
-        a1, a2, a3 = ease_out(ramp(t, 0.2, 0.9)), ease_out(ramp(t, 0.45, 1.2)), ease_out(ramp(t, 0.75, 1.5))
-        label(c, 'PART 1', 96 - 30 * (1 - a1), 390, 28, alpha=a1)
-        text(c, 'Specimen manufacturing', 96 - 30 * (1 - a2), 545, 100, True, alpha=a2)
-        text(c, 'From the geometry to a clean cut edge', 96 - 30 * (1 - a3), 615, 38, color=es.MUTED, alpha=a3)
-        c.set_source_rgba(*rgb(BLUE, a3))
-        c.rectangle(96, 665, 140 * a3, 9)
-        c.fill()
-        text(c, 'Mohr Lab · ETH Zurich', 96, H - 64, 22, color=es.MUTED, alpha=a3)
+        a = min(1.0, t / 0.4, (dur - t) / 0.4)
+        logo(f, LOGO, 60, 30, 130, a)
+        for s_, y, size, bold, col in lines:
+            text(f.ctx, s_, 96, y, size, bold, color=col, alpha=a)
         yield f
 
 
@@ -287,14 +284,13 @@ def notch_code(dur=13.0):
 
 
 # ------------------------------------------------------------------ end card
-def end_card(dur=3.5):
+def end_card(dur=3.0):
     for i in range(int(dur * FPS)):
         t = i / FPS
         f = Frame()
-        a = ease_out(ramp(t, 0.1, 0.9))
+        a = min(1.0, t / 0.4)
         h = 150
         wlog = int(LOGO.shape[1] * h / LOGO.shape[0])
         logo(f, LOGO, (W - wlog) // 2, 380, h, a)
-        text(f.ctx, 'Mohr Lab · ETH Zurich', W / 2, 640, 34, alpha=ease_out(ramp(t, 0.5, 1.3)), anchor='c',
-             color=es.MUTED)
+        text(f.ctx, 'Mohr Lab · ETH Zurich', W / 2, 640, 34, alpha=a, anchor='c', color=es.MUTED)
         yield f
