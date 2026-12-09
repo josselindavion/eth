@@ -73,6 +73,32 @@ def single(path, ss, dur, speed=1.0, pre='', label=None):
         yield f
 
 
+def clean_ui(img):
+    """Remove the blue measurement marker (dot, leader line, "3.9mm" label with its white box) that the marking
+    software draws over the camera image: mask it and inpaint. The camera image is grey, so blue = software."""
+    b, g, r = (img[..., k].astype(int) for k in range(3))
+    blue = ((b - np.maximum(r, g)) > 30).astype(np.uint8)
+    if not blue.any():
+        return img
+    m = cv2.dilate(blue, np.ones((5, 5), np.uint8))
+    ys, xs = np.nonzero(blue)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    sel = (xs > x0 + 0.45 * (x1 - x0)) & (ys < y0 + 0.45 * (y1 - y0) + 3)          # the label, upper right
+    if sel.any():
+        m[max(ys[sel].min() - 4, 0):ys[sel].max() + 5, max(xs[sel].min() - 4, 0):xs[sel].max() + 5] = 1
+    return cv2.inpaint(img, m * 255, 5, cv2.INPAINT_TELEA)
+
+
+def single_clean(path, ss, dur, speed=1.0, label=None):
+    """Laser camera segment cleaned at the native size of the camera crop (870 x 489), then scaled up."""
+    for img in frames(path, ss, dur, 870, 489, 'crop=870:489:400:250', speed):
+        f = Frame()
+        f.paste_bgr(cv2.resize(clean_ui(img), (W, H), interpolation=cv2.INTER_LANCZOS4))
+        if label:
+            note(f.ctx, label)
+        yield f
+
+
 def seq(*shots):
     for shot in shots:
         yield from single(*shot)
@@ -219,9 +245,8 @@ def engraving():
     (only the moments the laser is on; the placement of the codes in the software is cut)."""
     yield from single(REC_LASER, 20.0, 1.6, 1.0, CAM)
     yield from single(REC_LASER, 357.0, 105.0, 20.0, CAM, 'Speckle pattern')   # the laser spot fills the gauge
-    yield from single(REC_LASER, 628.6, 5.1, 1.5, CAM, 'QR codes')              # left code
-    yield from single(REC_LASER, 634.0, 1.4, 1.0, CAM, 'QR codes')
-    yield from single(REC_LASER, 665.7, 5.3, 1.5, CAM, 'QR codes')              # right code
+    yield from single_clean(REC_LASER, 628.6, 5.1, 1.5, 'QR codes')        # left code
+    yield from single_clean(REC_LASER, 665.7, 5.3, 1.5, 'QR codes')        # right code
 
 
 def drawer_out():
