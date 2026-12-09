@@ -114,19 +114,44 @@ def end_card(dur=3.0):
 
 
 # ------------------------------------------------------------------ robot and drawer
-def rack():
-    """Wide view: the robot takes a raw specimen from the rack."""
-    return single(V149, 336.0, 20.0, 3.0)
+# DSC_0149 (wide view of the rack): 332–354 s the robot puts an engraved specimen back, 357–382 s it takes the
+# next raw one. The film starts with the pick and ends with the put-back.
+def rack_pick():
+    """The robot takes a raw specimen from the rack."""
+    return single(V149, 357.0, 25.0, 3.0)
+
+
+def rack_back():
+    """End: the robot puts the engraved specimen back in the rack."""
+    return single(V149, 332.0, 22.0, 3.0)
+
+
+CAM_XY = (360, 95)                                    # lens of the camera above the drawer, in DSC_0150
 
 
 def drawer_in():
-    """The robot puts the specimen on the jig of the engraver drawer; the drawer closes."""
-    return seq((V150, 1.0, 35.0, 4.0), (V150, 40.0, 10.0, 2.0))
+    """The robot puts the specimen on the jig of the drawer; push in on the camera above the drawer."""
+    yield from single(V150, 1.0, 29.0, 4.0)
+    fr = frames(V150, 30.0, 6.0, W, H, '', 1.5)
+    n = len(fr)
+    nz = int(1.2 * FPS)
+    for i, img in enumerate(fr):
+        k = max(0, i - (n - nz))
+        if k:
+            u = (k / nz) ** 2
+            z = 1 + 2.6 * u
+            cx = W / 2 + (CAM_XY[0] - W / 2) * min(1.0, 1.4 * u)
+            cy = H / 2 + (CAM_XY[1] - H / 2) * min(1.0, 1.4 * u)
+            M = np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]])
+            img = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        f = Frame()
+        f.paste_bgr(img)
+        yield f
 
 
-def under_camera():
-    """Laser camera: the drawer brings the jig and the specimen under the laser."""
-    return single(REC_DRAWER, 14.0, 8.0, 1.5, CAM, 'Laser camera')
+def drawer_close():
+    """Back to the drawer: it slides into the engraver."""
+    return single(V150, 40.0, 11.0, 1.5)
 
 
 # ------------------------------------------------------------------ geometry recognition
@@ -190,17 +215,13 @@ def recognition(first=1.8, each=0.5):
 
 # ------------------------------------------------------------------ engraving (laser camera)
 def engraving():
-    """Laser camera during marking: specimen in place, speckle pattern, then the two QR codes.
-    Only the stretches without software dialogs over the camera image are used."""
-    yield from single(REC_LASER, 20.0, 2.0, 1.0, CAM)
-    yield from single(REC_LASER, 226.0, 30.0, 10.0, CAM)                       # bands and scale marks
-    img = frames(REC_LASER, 356.0, 0.2, W, H, CAM)[0]
-    yield from still(img, 1.2, 'Speckle pattern')                              # pattern placed on the gauge
+    """Laser camera, real specimen only: in place, the speckle pattern being engraved, then the two QR codes
+    (only the moments the laser is on; the placement of the codes in the software is cut)."""
+    yield from single(REC_LASER, 20.0, 1.6, 1.0, CAM)
     yield from single(REC_LASER, 357.0, 105.0, 20.0, CAM, 'Speckle pattern')   # the laser spot fills the gauge
-    yield from single(REC_LASER, 562.0, 4.0, 2.0, CAM)
-    yield from single(REC_LASER, 578.0, 42.0, 10.0, CAM, 'QR codes')
-    yield from single(REC_LASER, 628.0, 28.0, 7.0, CAM, 'QR codes')
-    yield from single(REC_LASER, 666.0, 10.0, 3.0, CAM, 'QR codes')
+    yield from single(REC_LASER, 628.6, 5.1, 1.5, CAM, 'QR codes')              # left code
+    yield from single(REC_LASER, 634.0, 1.4, 1.0, CAM, 'QR codes')
+    yield from single(REC_LASER, 665.7, 5.3, 1.5, CAM, 'QR codes')              # right code
 
 
 def drawer_out():

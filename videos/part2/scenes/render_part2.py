@@ -15,9 +15,9 @@ from engine import Writer  # noqa: E402
 OUT = os.path.join(HERE, '..', 'out')
 SC = os.path.join(OUT, 'scenes')
 SCENES = [
-    ('01_title', P.title), ('02_rack', P.rack), ('03_drawer_in', P.drawer_in), ('04_under_camera', P.under_camera),
-    ('05_recognition', P.recognition), ('06_engraving', P.engraving), ('07_drawer_out', P.drawer_out),
-    ('08_closeup', P.closeup), ('09_end', P.end_card),
+    ('01_title', P.title), ('02_rack_pick', P.rack_pick), ('03_drawer_in', P.drawer_in),
+    ('04_recognition', P.recognition), ('05_drawer_close', P.drawer_close), ('06_engraving', P.engraving),
+    ('07_drawer_out', P.drawer_out), ('08_rack_back', P.rack_back), ('09_closeup', P.closeup), ('10_end', P.end_card),
 ]
 
 
