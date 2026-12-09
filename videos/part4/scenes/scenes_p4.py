@@ -99,6 +99,27 @@ def bars():
                 'The specimen is clamped between two steel bars', zoom=(1.0, 1.06))
 
 
+BAR = os.path.join(RUSH, 'DSC_0176_proxy.mp4')       # DSC_0176 re-encoded on the lab PC (same timing)
+
+
+def place():
+    return clip(BAR, 88.0, 38.0, 4.0, 'Placed and clamped between the two bars', 'Split Hopkinson bar (×4 speed)')
+
+
+def test_real():
+    return clip(BAR, 359.0, 3.2, 1.0, 'The test, at real speed', 'Over in about 2 ms', cap_t=(0.1, None))
+
+
+def broken():
+    return clip(BAR, 369.0, 4.0, 1.0, 'Slant fracture', 'The same crack as in the high-speed images',
+                cap_t=(0.2, None))
+
+
+def removal():
+    return clip(BAR, 381.0, 62.0, 6.0, 'Both halves are removed by the robot', 'Ready for the next specimen '
+                '(×6 speed)')
+
+
 # ------------------------------------------------------------------ specimen check
 def sample_id():
     return json.load(open(os.path.join(TDIR, 'Sample_ID.json')))
