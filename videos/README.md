@@ -18,3 +18,9 @@ Rebuild: `python3 videos/lib/extract_sheet.py`, then the scripts above (needs py
 ## Part 1 – specimen manufacturing
 `part1/scenes/`: `prep_photos.py` (photos from the USB key → `part1/assets/`), `align.py`, then `render_part1.py`
 (needs `sparrow_v3.mp4` and `sparrow_angles_v1.mp4`, the reaming clip IMG_2607 and the ETH logo in `part1/assets/eth_logo.png`).
+
+## Footage rules
+
+- No iPhone photos or videos (IMG_*) in the films from 2026-12-09 on. Part 1 still uses two iPhone sources, to replace: the reaming clip IMG_2607 and the cut-sheet photo IMG_2527.HEIC.
+- Part 4 (50 kN machine) will be made from new footage; the drafts of 2026-12-09 were removed.
+
