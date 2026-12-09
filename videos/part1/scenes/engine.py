@@ -192,11 +192,12 @@ class Photo:
         return out, msk.astype(np.float32) / 255
 
     def fit_view(self, cover=True, margin=1.0):
-        """Camera parameters (centre in world, zoom) that show the whole image (cover: fill the frame)."""
+        """Camera (centre in world, zoom, rotation) that shows the whole image upright (cover: fill the frame)."""
         c = self.T @ np.array([self.w / 2, self.h / 2, 1.0])
         sc = math.sqrt(abs(np.linalg.det(self.T[:2, :2])))
         z = (max if cover else min)(W / self.w, H / self.h) / sc * margin
-        return np.array([c[0], c[1]]), z
+        rot = -math.degrees(math.atan2(self.T[1, 0], self.T[0, 0]))
+        return np.array([c[0], c[1]]), z, rot
 
 
 def cam_matrix(c, z, rot=0.0):
@@ -228,5 +229,6 @@ def chain_world(names, align, assets):
             T = photos[align[n][0]].T @ M
         else:
             T = np.eye(3)
-        photos[n] = Photo(os.path.join(assets, n + '.png'), T)
+        g = os.path.join(assets, n + '_g.png')               # colour-graded version when it exists
+        photos[n] = Photo(g if os.path.exists(g) else os.path.join(assets, n + '.png'), T)
     return photos

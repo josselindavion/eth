@@ -203,18 +203,15 @@ def chain(names, keys, captions, tag, dur):
     views = [ph[n].fit_view(cover=True) for n in names]
     for i in range(int(dur * FPS)):
         t = i / FPS
-        # camera
-        c0, z0 = views[0]
-        cur = 0
+        # camera: true zoom between the upright views of successive images (rotation eased along)
+        c0, z0, r0 = views[0]
         for (t0, t1, k) in keys:
             if t >= t0:
-                ca, za = views[cur] if t >= t1 or True else None
-                ca, za = (c0, z0)
-                cb, zb = views[k]
+                cb, zb, rb = views[k]
                 u = ease_io(ramp(t, t0, t1))
-                c0, z0 = zoom_path(ca, za, cb, zb, u)
-                cur = k if t >= t1 else cur
-        cam = cam_matrix(c0, z0)
+                c0, z0 = zoom_path(c0, z0, cb, zb, u)
+                r0 = r0 + (rb - r0) * u
+        cam = cam_matrix(c0, z0, r0)
         f = Frame((0, 0, 0))
         # images: base = last fully shown, overlay = next fading in
         alphas = [1.0] + [0.0] * (len(names) - 1)
@@ -272,32 +269,38 @@ def panel(img, w, h, centre=None, zoom=1.0):
     return cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_AREA)
 
 
-def compare(pairs, labels, tag, dur, rows=None, captions=()):
-    """Side-by-side (or 2 x 2) comparison with a slow push-in. pairs: list of rows [(img, centre), (img, centre)]."""
+def compare(pairs, labels, tag, dur, rows=None, sub=None):
+    """Side-by-side (or 2 x 2) comparison. Column headers on top (red = before / waterjet, blue = after), each
+    column framed in its colour; slow push-in. pairs: rows of [(name, centre), (name, centre)]."""
     imgs = [[(cv2.imread(os.path.join(ASSETS, n + '.png')), c) for n, c in row] for row in pairs]
     nr = len(imgs)
-    gut = 10
-    pw, ph_ = (W - gut) // 2, (H - gut * (nr - 1)) // nr
+    gut, top, bw = 24, 190, 6
+    pw = (W - 3 * gut) // 2
+    ph_ = (H - top - gut - gut * (nr - 1)) // nr
+    cols = [RED, BLUE]
     for i in range(int(dur * FPS)):
         t = i / FPS
         f = Frame()
-        z = 1.0 + 0.06 * t / dur
+        z = 1.0 + 0.05 * t / dur
         a = ease(ramp(t, 0, 0.5))
+        corner_tag(f.ctx, tag)
+        if sub:
+            text(f.ctx, sub, W - 96, 104, 28, True, alpha=a, anchor='r')
+        for k, lab in enumerate(labels):
+            x0 = gut + k * (pw + gut)
+            label(f.ctx, lab, x0 + pw / 2, top - 62, 30, alpha=a, fill=cols[k], anchor='c')
         for r, row in enumerate(imgs):
             for k, (im, cen) in enumerate(row):
+                x0, y0 = gut + k * (pw + gut), top + r * (ph_ + gut)
+                f.ctx.set_source_rgba(*rgb(cols[k], a))
+                f.ctx.rectangle(x0 - bw, y0 - bw, pw + 2 * bw, ph_ + 2 * bw)
+                f.ctx.fill()
                 p = panel(im, pw, ph_, cen, z)
-                x0, y0 = k * (pw + gut), r * (ph_ + gut)
                 f.surf.flush()
                 f.a[y0:y0 + ph_, x0:x0 + pw, :3] = (p * a + 255 * (1 - a)).astype(np.uint8)
                 f.surf.mark_dirty()
-        la = ease_out(ramp(t, 0.4, 1.0))
-        for k, lab in enumerate(labels):
-            label(f.ctx, lab, k * (pw + gut) + pw / 2, H - 110, 34, alpha=la, fill=RED if k == 0 else BLUE,
-                  anchor='c')
-        if rows:
-            for r, rl in enumerate(rows):
-                label(f.ctx, rl, pw - 24, r * (ph_ + gut) + 30, 22, alpha=la, fill='#000000', anchor='r')
-        corner_tag(f.ctx, tag)
+                if rows and k == 0:
+                    label(f.ctx, rows[r], x0 + 16, y0 + 16, 20, alpha=a, fill='#000000')
         yield f
 
 
@@ -306,10 +309,12 @@ def hole_compare():
     pre = al.hole('micro_hole_pre_alesage')
     post = al.hole('micro_hole_post_alesage')
     return compare([[('micro_hole_pre_alesage', pre), ('micro_hole_post_alesage', post)]],
-                   ['Waterjet', 'Reamed'], 'PRE-TREATMENT · CHD48', 4.5)
+                   ['Waterjet cut', 'After reaming'], 'PRE-TREATMENT · CHD48', 4.5,
+                   sub='Hole edge under the microscope, same magnification')
 
 
 def shear_compare():
     return compare([[('micro_shear_cut_bad', None), ('micro_shear_cut_good', None)],
                     [('micro_shear_lat_cut_bad', None), ('micro_shear_lat_cut_good', None)]],
-                   ['Waterjet', 'Wire EDM'], 'PRE-TREATMENT · SH', 5.0, rows=['Cut edge, top view', 'Cut face, oblique'])
+                   ['Waterjet cut', 'Wire EDM'], 'PRE-TREATMENT · SH', 5.5,
+                   rows=['Cut edge, top view', 'Cut face, oblique'], sub='Shear slot edge under the microscope')

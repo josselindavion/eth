@@ -44,9 +44,80 @@ def mask_of(img):
     keep = np.zeros_like(m)
     for i in range(1, n):
         x, y, w, h, a = st[i]
-        if a > 1500 and a / (w * h) > 0.25 and x > 0 and y > 0:
-            keep[lab == i] = 255
+        if a > 1500 and x > 0 and y > 0:
+            comp = (lab == i).astype(np.uint8)
+            cs, _ = cv2.findContours(comp, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            per = cv2.arcLength(max(cs, key=cv2.contourArea), True)
+            if 4 * np.pi * a / per ** 2 > 0.6 and 0.75 < w / h < 1.33:   # only round holes (CH)
+                keep[lab == i] = 255
     return cv2.subtract(full, keep)
+
+
+def soften_reflections(img, mask, delta=30, sigma=40):
+    """Specular reflections on the metal: pixels clearly brighter than the metal's typical lightness are replaced by
+    the surrounding metal colour (normalised convolution that ignores the bright pixels), keeping 35 % of the fine
+    detail, with a feathered transition."""
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+    L = lab[..., 0].astype(np.float32)
+    inside = mask > 0
+    base = np.median(L[inside])
+    hi = ((L > base + delta) & inside).astype(np.uint8)
+    hi = cv2.dilate(hi, np.ones((7, 7), np.uint8))
+    keep = (inside & (hi == 0)).astype(np.float32)
+    k = 0.25                                            # work at quarter resolution for the large blur
+    sm = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA).astype(np.float32)
+    km = cv2.resize(keep, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    num = cv2.GaussianBlur(sm * km[..., None], (0, 0), sigma * k)
+    den = cv2.GaussianBlur(km, (0, 0), sigma * k)[..., None] + 1e-4
+    fill = cv2.resize(num / den, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+    detail = img.astype(np.float32) - cv2.GaussianBlur(img, (0, 0), 2.5).astype(np.float32)
+    rep = fill + 0.35 * detail
+    w = cv2.GaussianBlur(hi.astype(np.float32), (0, 0), 5)[..., None] * inside[..., None]
+    return np.clip(img * (1 - w) + rep * w, 0, 255).astype(np.uint8)
+
+
+def white_balance(img, mask):
+    """Neutral white balance: the background (paper, outside the specimen) is made grey, slightly lifted."""
+    bg = img[mask == 0].reshape(-1, 3).astype(np.float32)
+    med = np.median(bg, 0)
+    gain = med.mean() / med
+    out = img.astype(np.float32) * gain
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def body_angle(mask):
+    """Angle (deg) of the specimen body edges from vertical (left and right edges, central band)."""
+    h = mask.shape[0]
+    ys, xl, xr = [], [], []
+    for r in range(int(0.3 * h), int(0.7 * h), 4):
+        xs = np.nonzero(mask[r])[0]
+        if len(xs) > 10:
+            ys.append(r)
+            xl.append(xs.min())
+            xr.append(xs.max())
+    if len(ys) < 10:
+        return 0.0
+    a1 = np.polyfit(ys, xl, 1)[0]
+    a2 = np.polyfit(ys, xr, 1)[0]
+    return float(np.degrees(np.arctan((a1 + a2) / 2)))
+
+
+def rotate_keep(img, deg):
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), -deg, 1.0)
+    return cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+
+
+def metal_mask(img):
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (0, 0), 3)
+    t, m = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    k = 1 + int(np.argmax(st[1:, 4]))
+    m = (lab == k).astype(np.uint8) * 255
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    f = np.zeros_like(m)
+    cv2.drawContours(f, [max(cnts, key=cv2.contourArea)], -1, 255, -1)
+    return f
 
 
 def straighten(name, img, close=False):
@@ -105,11 +176,17 @@ def main():
     meta = {}
     for src, name in RAW.items():
         img = cv2.imread(os.path.join(SRC, src + '.JPG'), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+        m0 = mask_of(img)
+        img = white_balance(soften_reflections(img, m0), m0)
         r, info = straighten(name, img, close=name.endswith('_close'))
+        if name.endswith('_close'):                  # close-ups: straighten on the body edges
+            a = body_angle(mask_of(r))
+            r = rotate_keep(r, a)
+            info['body_rot'] = a
         cv2.imwrite(os.path.join(OUT, name + '.png'), r)
         meta[name] = info
         print(name, info, r.shape)
-    # cut sheet photo (HEIC), kept as it is for now
+    # cut sheet photo (HEIC)
     Image.open(os.path.join(SRC, 'IMG_2527.HEIC')).convert('RGB').save(os.path.join(OUT, 'sheet_photo.png'))
     # microscope photos: copies, the large one reduced
     for f in ['hole_pre_alesage', 'hole_post_alesage', 'specimen_body', 'shear_global', 'shear_cut_bad',
@@ -117,7 +194,14 @@ def main():
         im = Image.open(os.path.join(SRC, f + '.jpg')).convert('RGB')
         if max(im.size) > 5000:
             im.thumbnail((5000, 5000), Image.LANCZOS)
-        im.save(os.path.join(OUT, 'micro_' + f + '.png'))
+        a = cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
+        if f == 'shear_global':                      # mirrored with respect to the photos (slots)
+            a = cv2.flip(a, 1)
+        if f == 'specimen_body':                     # straighten on the body edges (the shear one is straight)
+            ang = body_angle(metal_mask(a))
+            a = rotate_keep(a, ang)
+            meta['micro_' + f] = {'body_rot': ang}
+        cv2.imwrite(os.path.join(OUT, 'micro_' + f + '.png'), a)
     json.dump(meta, open(os.path.join(OUT, 'prep.json'), 'w'), indent=1)
 
 

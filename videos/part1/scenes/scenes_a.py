@@ -108,23 +108,52 @@ def geometries(dur=8.0):
 
 
 # ------------------------------------------------------------------ S2 notch code
-def notch_code(dur=13.0, a_digit=3, index=5):
+def decode_head(poly):
+    """Read the notch code of a real specimen outline (code on top): returns the element list
+    [(kind, x0, x1)] from left to right, the top and bottom y of the notches, and the two digits."""
+    from shapely.geometry import Point
+    pts = np.array(poly.exterior.coords)
+    top = pts[:, 1].max()
+    bot = top - nc.DEPTH
+    near = pts[(np.abs(pts[:, 1] - top) < 0.05) | (np.abs(pts[:, 1] - bot) < 0.05)]
+    xs = np.unique(np.round(near[:, 0], 1))
+    # vertical edges of the code: x where both the top and the bottom level exist
+    xv = [x for x in xs if np.any(np.isclose(near[:, 0], x, atol=0.02) & np.isclose(near[:, 1], top, atol=0.05))
+          and np.any(np.isclose(near[:, 0], x, atol=0.02) & np.isclose(near[:, 1], bot, atol=0.05))]
+    els = []
+    for x0, x1 in zip(xv, xv[1:]):
+        inside = poly.contains(Point((x0 + x1) / 2, top - 0.2))
+        els.append(('P' if inside else 'E', x0, x1))
+    while els and els[0][0] == 'P':                  # the code starts and ends with a notch
+        els.pop(0)
+    while els and els[-1][0] == 'P':
+        els.pop()
+    w = lambda kind: tuple(round(e[2] - e[1]) for e in els if e[0] == kind)  # noqa: E731
+    en, ln = w('E'), w('P') + (1,)
+    if sum(1 for v in ln if v >= 2) < 2:              # implicit 5th land is wide when only one land is wide
+        ln = ln[:4] + (2,)
+    digit = lambda ws: sum(nc.WEIGHTS[i] for i, v in enumerate(ws) if v >= 2) % 11  # noqa: E731
+    return els, top, bot, digit(en), digit(ln), en, ln
+
+
+def notch_code(dur=13.0):
     shp = shapes()
     lay = geo_layout()
-    els = nc.elements(a_digit, index)
-    k = 46.0                                         # px per mm for the schematic edge
-    L = sum(w for _, w in els) + 3.0                 # 9 elements + implicit land
-    X0 = 990                                         # left of the schematic
-    Y0 = 500                                         # top edge of the head (screen)
-    depth = nc.DEPTH * k
     ut = shp['UT40']
+    els, ytop, ybot, index, adig, en, ln = decode_head(ut)
     big = 6.3
+    k = 46.0                                         # px per mm in the magnified head
+    PX0, PX1, PY0, PY1 = 860, 1840, 300, 880          # magnified panel (screen)
+    cx_mm = 0.5 * (ut.bounds[0] + ut.bounds[2])
+    hx = lambda x: (PX0 + PX1) / 2 + k * (x - cx_mm)  # noqa: E731
+    hy = lambda y: PY0 + 150 + k * (ytop - y)          # noqa: E731
+    rates = {1: 'slow', 2: 'slow', 3: 'slow', 4: 'medium', 5: 'medium', 6: 'medium', 7: 'high', 8: 'high', 9: 'high'}
+    rep = {0: '1st', 1: '2nd', 2: '3rd'}
     for i in range(int(dur * FPS)):
         t = i / FPS
         f = Frame()
         c = f.ctx
         corner_tag(c, 'NOTCH CODE')
-        # UT40 moves from its line-up place to the left, larger; the others fade out
         m = ease_io(ramp(t, 0.2, 1.6))
         fo = 1 - ease(ramp(t, 0.0, 0.6))
         for ty in TYPES[1:]:
@@ -135,90 +164,119 @@ def notch_code(dur=13.0, a_digit=3, index=5):
         sx = GEO_S + (big - GEO_S) * m
         ox, oy = x0 + (330 - x0) * m, y0 + (660 - y0) * m
         draw_specimen(c, ut, sx, ox, oy)
-        # call-out from the head to the schematic
+        # call-out box on the head and the magnified real outline
         ca = ease(ramp(t, 1.5, 2.2))
         if ca > 0:
-            hx, hy = ox, oy - sx * ut.bounds[3] + 18
+            bx0, bx1 = ox + sx * (ut.bounds[0] - 1), ox + sx * (ut.bounds[2] + 1)
+            by0, by1 = oy - sx * (ytop + 1.5), oy - sx * (ytop - 10.5)
             c.set_source_rgba(*rgb(BLUE, ca))
             c.set_line_width(2.5)
-            c.rectangle(hx - 95, hy - 30, 190, 80)
+            c.rectangle(bx0, by0, bx1 - bx0, by1 - by0)
             c.stroke()
-            c.move_to(hx + 95, hy - 30)
-            c.line_to(X0 - 40, Y0 - 140)
-            c.move_to(hx + 95, hy + 50)
-            c.line_to(X0 - 40, Y0 + depth + 260)
             c.set_line_width(1.5)
+            c.move_to(bx1, by0)
+            c.line_to(PX0, PY0)
+            c.move_to(bx1, by1)
+            c.line_to(PX0, PY1)
             c.stroke()
-        # schematic edge, drawn with the real code rule (notchcode.py), index 5, angle digit 3
         sa = ease(ramp(t, 1.9, 2.6))
         if sa > 0:
+            c.save()
+            c.rectangle(PX0, PY0, PX1 - PX0, PY1 - PY0)
+            c.clip()
             c.set_source_rgba(*rgb('#F2F2F2', sa))
-            c.rectangle(X0 - 40, Y0 - 140, L * k + 80, depth + 400)
-            c.fill()
-            # metal body with notches
-            c.set_source_rgba(*rgb(es.BLUE_LIGHT, sa))
-            x = X0
-            c.move_to(X0 - 20, Y0 + depth + 150)
-            c.line_to(X0 - 20, Y0)
-            for kind, w in els:
+            c.paint()
+            # wide elements highlighted under the outline: notches (index) red, lands (angle) blue
+            s1, s2 = ramp(t, 3.0, 6.2), ramp(t, 7.0, 10.2)
+            ne = nl = 0
+            for kind, a0, a1 in els:
                 if kind == 'E':
-                    c.line_to(x, Y0)
-                    c.line_to(x, Y0 + depth)
-                    c.line_to(x + w * k, Y0 + depth)
-                    c.line_to(x + w * k, Y0)
-                x += w * k
-            c.line_to(X0 + L * k + 20, Y0)
-            c.line_to(X0 + L * k + 20, Y0 + depth + 150)
-            c.close_path()
+                    ne += 1
+                    al = ease(clamp((s1 - 0.12 * (ne - 1)) / 0.3)) * sa
+                    col, wide = RED, en[ne - 1] >= 2
+                else:
+                    nl += 1
+                    al = ease(clamp((s2 - 0.12 * (nl - 1)) / 0.3)) * sa
+                    col, wide = BLUE, ln[nl - 1] >= 2
+                if wide and al > 0 and kind == 'P':
+                    c.set_source_rgba(*rgb(col, al))
+                    c.rectangle(hx(a0), hy(ytop), hx(a1) - hx(a0), hy(ybot) - hy(ytop))
+                    c.fill()
+            # real outline, magnified
+            c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+            for ring in [ut.exterior] + list(ut.interiors):
+                q = [(hx(x), hy(y)) for x, y in ring.coords]
+                c.move_to(*q[0])
+                for p in q[1:]:
+                    c.line_to(*p)
+                c.close_path()
+            c.set_source_rgba(*rgb(es.BLUE_LIGHT, sa))
             c.fill_preserve()
             c.set_source_rgba(*rgb(BLUE, sa))
             c.set_line_width(3)
             c.stroke()
-        # step 1: notches -> index (red), step 2: lands -> angle (blue)
-        s1, s2 = ramp(t, 3.0, 6.2), ramp(t, 7.0, 10.2)
-        x = X0
-        ne = nl = 0
-        for kind, w in els:
-            wide = w > 1.5
-            if kind == 'E':
-                ne += 1
-                a = ease(clamp((s1 - 0.12 * (ne - 1)) / 0.3))
-                if a > 0:
-                    if wide:
-                        c.set_source_rgba(*rgb(RED, a))
-                        c.rectangle(x + 2, Y0 + 2, w * k - 4, depth - 4)
+            # notches: the wide ones filled red (inside the cut)
+            ne = 0
+            for kind, a0, a1 in els:
+                if kind == 'E':
+                    ne += 1
+                    al = ease(clamp((s1 - 0.12 * (ne - 1)) / 0.3)) * sa
+                    if en[ne - 1] >= 2 and al > 0:
+                        c.set_source_rgba(*rgb(RED, al))
+                        c.rectangle(hx(a0) + 2, hy(ytop) - 2, hx(a1) - hx(a0) - 4, hy(ybot) - hy(ytop))
                         c.fill()
-                    text(c, 'E%d' % ne, x + w * k / 2, Y0 - 22, 26, True, RED if wide else '#000000', a, 'c')
-                    text(c, str(nc.WEIGHTS[ne - 1]), x + w * k / 2, Y0 - 62, 24, False, es.MUTED, a, 'c')
-            else:
-                nl += 1
-                a = ease(clamp((s2 - 0.12 * (nl - 1)) / 0.3))
-                if a > 0:
-                    if wide:
-                        c.set_source_rgba(*rgb(BLUE, a))
-                        c.rectangle(x + 2, Y0 + 2, w * k - 4, depth - 4)
+            # lands: wide ones re-filled blue on top of the outline fill
+            nl = 0
+            for kind, a0, a1 in els:
+                if kind == 'P':
+                    nl += 1
+                    al = ease(clamp((s2 - 0.12 * (nl - 1)) / 0.3)) * sa
+                    if ln[nl - 1] >= 2 and al > 0:
+                        c.set_source_rgba(*rgb(BLUE, al))
+                        c.rectangle(hx(a0) + 2, hy(ytop) + 2, hx(a1) - hx(a0) - 4, hy(ybot) - hy(ytop) - 2)
                         c.fill()
-                    text(c, 'P%d' % nl, x + w * k / 2, Y0 + depth + 40, 26, True, BLUE if wide else '#000000', a, 'c')
-                    text(c, str(nc.WEIGHTS[nl - 1]), x + w * k / 2, Y0 + depth + 78, 24, False, es.MUTED, a, 'c')
-            x += w * k
-        a = ease(clamp((s2 - 0.48) / 0.3))
-        if a > 0:                                    # implicit 5th land: the head edge
-            text(c, 'P5', x + 1.5 * k, Y0 + depth + 40, 26, True, '#000000', a, 'c')
-            text(c, '0', x + 1.5 * k, Y0 + depth + 78, 24, False, es.MUTED, a, 'c')
-        # rule and results
+            c.restore()
+            # labels
+            ne = nl = 0
+            for kind, a0, a1 in els:
+                xm = (hx(a0) + hx(a1)) / 2
+                if kind == 'E':
+                    ne += 1
+                    al = ease(clamp((s1 - 0.12 * (ne - 1)) / 0.3))
+                    wide = en[ne - 1] >= 2
+                    if al > 0:
+                        text(c, 'E%d' % ne, xm, hy(ytop) - 22, 26, True, RED if wide else '#000000', al, 'c')
+                        text(c, str(nc.WEIGHTS[ne - 1]), xm, hy(ytop) - 62, 24, False, es.MUTED, al, 'c')
+                else:
+                    nl += 1
+                    al = ease(clamp((s2 - 0.12 * (nl - 1)) / 0.3))
+                    wide = ln[nl - 1] >= 2
+                    if al > 0:
+                        text(c, 'P%d' % nl, xm, hy(ybot) + 42, 26, True, BLUE if wide else '#000000', al, 'c')
+                        text(c, str(nc.WEIGHTS[nl - 1]), xm, hy(ybot) + 80, 24, False, es.MUTED, al, 'c')
+            al = ease(clamp((s2 - 0.48) / 0.3))
+            if al > 0:
+                xm = hx(els[-1][2]) + 0.75 * k
+                text(c, 'P5', xm, hy(ybot) + 42, 26, True, BLUE if ln[4] >= 2 else '#000000', al, 'c')
+                text(c, '0', xm, hy(ybot) + 80, 24, False, es.MUTED, al, 'c')
         ra = ease_out(ramp(t, 2.4, 3.0))
-        text(c, 'Two digits in the edge of the head: narrow 1 mm, wide 2 mm', 96, 190, 40, True, alpha=ra)
+        text(c, 'Two digits cut in the edge of the head: narrow 1 mm, wide 2 mm', 96, 190, 40, True, alpha=ra)
         text(c, 'Each digit: 2 wide elements out of 5, weights 1 · 2 · 4 · 7 · 0', 96, 240, 30,
              color=es.MUTED, alpha=ra)
+        wi = [nc.WEIGHTS[j] for j, v in enumerate(en) if v >= 2]
+        wa = [nc.WEIGHTS[j] for j, v in enumerate(ln) if v >= 2]
+        yb = PY1 + 50
         r1 = ease_out(ramp(t, 5.4, 6.2))
-        yb = Y0 + depth + 190
         if r1 > 0:
-            label(c, 'Notches → index', X0 - 40, yb - 10, 24, alpha=r1, fill=RED)
-            text(c, '1 + 4 = 5  →  medium rate, 2nd specimen', X0 + 235, yb + 26, 27, True, alpha=r1)
+            label(c, 'Notches → index', PX0, yb - 10, 24, alpha=r1, fill=RED)
+            text(c, '%d + %d = %d  →  %s rate, %s specimen' % (wi[0], wi[1], index, rates[index],
+                                                              rep[(index - 1) % 3]), PX0 + 275, yb + 26, 27, True,
+                 alpha=r1)
         r2 = ease_out(ramp(t, 9.4, 10.2))
         if r2 > 0:
-            label(c, 'Lands → angle', X0 - 40, yb + 60, 24, alpha=r2)
-            text(c, '1 + 2 = 3  →  3 × 15° = 45° to rolling', X0 + 235, yb + 96, 27, True, alpha=r2)
+            label(c, 'Lands → angle', PX0, yb + 60, 24, alpha=r2)
+            text(c, '%d + %d = %d  →  %d × 15° = %d° to rolling' % (wa[0], wa[1], adig, adig, adig * 15),
+                 PX0 + 275, yb + 96, 27, True, alpha=r2)
         yield f
 
 

@@ -101,6 +101,37 @@ def hole_centre(M, parent, child):
     return np.float32([[s, 0, xa - s * xb], [0, s, ya - s * yb]])
 
 
+def grade(names, al):
+    """Match the lightness (mean, std in Lab L) and the colour cast of each child image to the part of its parent
+    that it covers, so that the cross-fades do not jump in colour. Writes <name>_g.png."""
+    out = {names[0]: im(names[0])}
+    cv2.imwrite(os.path.join(A, names[0] + '_g.png'), out[names[0]])
+    for n in names[1:]:
+        p, M = al[n]
+        par, ch = out[p], im(n)
+        # parent pixels seen through the child's footprint, resampled in the child's frame
+        Minv = cv2.invertAffineTransform(np.float32(M))
+        Mfull = cv2.invertAffineTransform(Minv)
+        ref = cv2.warpAffine(par, cv2.invertAffineTransform(Mfull), (ch.shape[1], ch.shape[0]),
+                             flags=cv2.INTER_AREA, borderValue=(0, 0, 0))
+        valid = cv2.warpAffine(np.full(par.shape[:2], 255, np.uint8), cv2.invertAffineTransform(Mfull),
+                               (ch.shape[1], ch.shape[0])) > 0
+        a = cv2.cvtColor(ch, cv2.COLOR_BGR2LAB).astype(np.float32)
+        b = cv2.cvtColor(ref, cv2.COLOR_BGR2LAB).astype(np.float32)
+        for c in range(3):
+            ma, sa = a[..., c][valid].mean(), a[..., c][valid].std() + 1e-3
+            mb, sb = b[..., c][valid].mean(), b[..., c][valid].std() + 1e-3
+            k = 0.7                                   # partial match: keep part of the microscope look
+            if c == 0:
+                a[..., c] = (a[..., c] - ma) * (1 + k * (sb / sa - 1)) + ma + k * (mb - ma)
+            else:
+                a[..., c] = a[..., c] + k * (mb - ma)
+        g = cv2.cvtColor(np.clip(a, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+        out[n] = g
+        cv2.imwrite(os.path.join(A, n + '_g.png'), g)
+        print('graded', n)
+
+
 def main():
     al = {
         'raw_CH_close': ['raw_CH', sift('raw_CH', 'raw_CH_close')],
@@ -114,8 +145,10 @@ def main():
         'micro_shear_global': ['raw_SH_close', mask_match('raw_SH_close', 'micro_shear_global',
                                                           np.arange(0.86, 0.95, 0.005))],
     }
-    json.dump({k: [p, np.asarray(M).tolist()] for k, (p, M) in al.items()},
-              open(os.path.join(A, 'align.json'), 'w'), indent=1)
+    al = {k: [p, np.asarray(M).tolist()] for k, (p, M) in al.items()}
+    json.dump(al, open(os.path.join(A, 'align.json'), 'w'), indent=1)
+    grade(['raw_CH', 'raw_CH_close', 'micro_specimen_body', 'micro_hole_pre_alesage'], al)
+    grade(['raw_SH', 'raw_SH_close', 'micro_shear_global'], al)
 
 
 if __name__ == '__main__':
