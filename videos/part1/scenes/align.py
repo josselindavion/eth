@@ -47,10 +47,10 @@ def metal_mask(img):
     return f
 
 
-def mask_match(parent, child, scales, k1=0.25):
+def mask_match(parent, child, scales, k1=0.25, child_photo=False):
     a, b = im(parent), im(child)
     A_ = cv2.resize(pp.mask_of(a), None, fx=k1, fy=k1, interpolation=cv2.INTER_NEAREST) > 0
-    mb = metal_mask(b)
+    mb = pp.mask_of(b) if child_photo else metal_mask(b)
     best = None
     for s in scales:
         B = cv2.resize(mb, None, fx=s * k1, fy=s * k1, interpolation=cv2.INTER_NEAREST) > 0
@@ -134,14 +134,16 @@ def grade(names, al):
 
 def main():
     al = {
-        'raw_CH_close': ['raw_CH', sift('raw_CH', 'raw_CH_close')],
+        'raw_CH_close': ['raw_CH', mask_match('raw_CH', 'raw_CH_close', np.arange(0.48, 0.58, 0.004),
+                                              child_photo=True)],
         'micro_specimen_body': ['raw_CH_close', hole_centre(mask_match('raw_CH_close', 'micro_specimen_body',
                                                                        np.arange(0.70, 1.05, 0.01)),
                                                             'raw_CH_close', 'micro_specimen_body')],
         'micro_hole_pre_alesage': ['micro_specimen_body', hole_match('micro_specimen_body', 'micro_hole_pre_alesage')],
         'micro_hole_post_alesage': ['micro_hole_pre_alesage', hole_match('micro_hole_pre_alesage',
                                                                           'micro_hole_post_alesage')],
-        'raw_SH_close': ['raw_SH', sift('raw_SH', 'raw_SH_close')],
+        'raw_SH_close': ['raw_SH', mask_match('raw_SH', 'raw_SH_close', np.arange(0.48, 0.58, 0.004),
+                                              child_photo=True)],
         'micro_shear_global': ['raw_SH_close', mask_match('raw_SH_close', 'micro_shear_global',
                                                           np.arange(0.86, 0.95, 0.005))],
     }

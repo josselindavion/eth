@@ -86,19 +86,25 @@ def white_balance(img, mask):
 
 
 def body_angle(mask):
-    """Angle (deg) of the specimen body edges from vertical (left and right edges, central band)."""
+    """Angle (deg) of the specimen body edges from vertical: left and right edges fitted on the rows of the
+    straight body only (width within 3 % of the median), so that teeth, notches and slots do not bias it."""
     h = mask.shape[0]
-    ys, xl, xr = [], [], []
-    for r in range(int(0.3 * h), int(0.7 * h), 4):
+    rows = []
+    for r in range(int(0.1 * h), int(0.9 * h), 3):
         xs = np.nonzero(mask[r])[0]
         if len(xs) > 10:
-            ys.append(r)
-            xl.append(xs.min())
-            xr.append(xs.max())
-    if len(ys) < 10:
+            rows.append((r, xs.min(), xs.max()))
+    if len(rows) < 10:
         return 0.0
-    a1 = np.polyfit(ys, xl, 1)[0]
-    a2 = np.polyfit(ys, xr, 1)[0]
+    rows = np.array(rows, float)
+    wd = rows[:, 2] - rows[:, 1]
+    med = np.median(wd)
+    keep = np.abs(wd - med) < 0.03 * med
+    if keep.sum() < 10:
+        return 0.0
+    r, l, rr = rows[keep, 0], rows[keep, 1], rows[keep, 2]
+    a1 = np.polyfit(r, l, 1)[0]
+    a2 = np.polyfit(r, rr, 1)[0]
     return float(np.degrees(np.arctan((a1 + a2) / 2)))
 
 
@@ -197,7 +203,7 @@ def main():
         a = cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
         if f == 'shear_global':                      # mirrored with respect to the photos (slots)
             a = cv2.flip(a, 1)
-        if f == 'specimen_body':                     # straighten on the body edges (the shear one is straight)
+        if f in ('specimen_body', 'shear_global'):   # straighten on the body edges
             ang = body_angle(metal_mask(a))
             a = rotate_keep(a, ang)
             meta['micro_' + f] = {'body_rot': ang}

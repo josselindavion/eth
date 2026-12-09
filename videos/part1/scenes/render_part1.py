@@ -17,7 +17,7 @@ OUT = os.path.join(HERE, '..', 'out')
 SC = os.path.join(OUT, 'scenes')
 SCENES = [
     ('01_title', A.title), ('02_geometries', A.geometries), ('03_notch_code', A.notch_code),
-    ('04_sparrow', lambda: B.sparrow(2.8)), ('05_template_sheet', B.template_to_sheet),
+    ('04_sparrow', B.sparrow), ('05_template_sheet', B.template_to_sheet),
     ('06_cut_specimens', B.cut_specimens), ('07_ch_chain', B.ch_chain), ('08_reaming', B.reaming),
     ('09_hole_compare', B.hole_compare), ('10_sh_chain', B.sh_chain), ('11_shear_compare', B.shear_compare),
     ('12_end', A.end_card),

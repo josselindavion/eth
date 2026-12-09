@@ -19,12 +19,18 @@ LOGO = cv2.imread(os.path.join(ASSETS, 'eth_logo.png'))
 TYPES = ['UT40', 'NT20', 'NT06', 'CHD48', 'SHMD']
 NAMES = {'UT40': ('UT40', 'Uniaxial tension'), 'NT20': ('NT20', 'Notched, R 20 mm'),
          'NT06': ('NT06', 'Notched, R 6.67 mm'), 'CHD48': ('CHD48', 'Central hole, Ø 4.8 mm'),
-         'SHMD': ('SH', 'Shear')}
+         'SHMD': ('SH', 'Shear, slots by wire EDM')}
 
 
 def shapes():
+    """Real outlines from the cutting DXF; the shear specimen with its wire-EDM slots (sh_slots.py)."""
+    import pickle
     sh = es.load_sheet()
-    return {t: es.canonical([x for x in sh if x['alias'] == t][0]) for t in TYPES}
+    d = {t: es.canonical([x for x in sh if x['alias'] == t][0]) for t in TYPES}
+    p = os.path.join(HERE, '..', 'work', 'sh_slots.pkl')
+    if os.path.exists(p):
+        d['SHMD'] = pickle.load(open(p, 'rb'))
+    return d
 
 
 def poly_path(ctx, poly, sx, ox, oy):

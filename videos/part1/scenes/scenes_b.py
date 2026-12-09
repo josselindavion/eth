@@ -38,25 +38,66 @@ def video_frames(path, ss, dur, vf, speed=1.0):
 
 
 # ------------------------------------------------------------------ S3 Sparrow
-def sparrow(speed=2.4):
-    clips = [(os.path.join(OUTS, 'sparrow_v3.mp4'), 'Real Sparrow run on 39 specimens',
-              'The sheet shrinks, overlaps (red) are pushed apart'),
-             (os.path.join(OUTS, 'sparrow_angles_v1.mp4'), 'Specimens at 0°, 30°, 45°, 60° and 90°',
-              'to the rolling direction, as in the test campaigns')]
+SPARROW_RUNS = [  # clip, title, subtitle, first and final strip length (mm) of the Sparrow run (render_sparrow.py)
+    ('sparrow_v3.mp4', 'Real Sparrow run on 39 specimens', 'The sheet shrinks, overlaps (red) are pushed apart',
+     497.60, 388.62),
+    ('sparrow_angles_v1.mp4', 'Specimens at 0°, 30°, 45°, 60° and 90°', 'to the rolling direction, as in the campaigns',
+     528.19, 416.90),
+]
+
+
+def sparrow(speed=3.6, hold=2.4):
     s = 0.86
-    for ci, (path, t1, t2) in enumerate(clips):
+    padx, pady = int(W * (1 - s) / 2) + 40, int(H * (1 - s)) - 20
+    S_, SH_ = 2.75, 318.0                                 # render_sparrow.py: px per mm, strip height (mm)
+    for path, t1, t2, w0, wf in SPARROW_RUNS:
+        path = os.path.join(OUTS, path)
         d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of',
                                            'csv=p=0', path]))
-        vf = 'scale=%d:%d,pad=1920:1080:%d:%d:white' % (int(W * s), int(H * s), int(W * (1 - s) / 2) + 40,
-                                                          int(H * (1 - s)) - 20)
+        vf = 'scale=%d:%d,pad=1920:1080:%d:%d:white' % (int(W * s), int(H * s), padx, pady)
+        last = None
         for i, img in enumerate(video_frames(path, 0, d, vf, speed)):
             t = i / FPS
             f = Frame()
             f.paste_bgr(img)
+            last = img
             corner_tag(f.ctx, 'AUTOMATIC NESTING · SPARROW')
             a = ease_out(ramp(t, 0.2, 0.9))
             text(f.ctx, t1, 96, 168, 30, True, alpha=a)
             text(f.ctx, t2, 96, 204, 24, color=es.MUTED, alpha=a)
+            yield f
+        # frozen final layout: material saved, between the final and the first (classic) sheet length
+        ox = (W / 2 - w0 * S_ / 2) * s + padx
+        oy = (H / 2 - SH_ * S_ / 2) * s + pady
+        xa, xb = ox + wf * S_ * s, ox + w0 * S_ * s
+        yt, yb = oy, oy + SH_ * S_ * s
+        gain = 100 * (1 - wf / w0)
+        for i in range(int(hold * FPS)):
+            t = i / FPS
+            f = Frame()
+            f.paste_bgr(last)
+            c = f.ctx
+            corner_tag(c, 'AUTOMATIC NESTING · SPARROW')
+            text(c, t1, 96, 168, 30, True)
+            text(c, t2, 96, 204, 24, color=es.MUTED)
+            a = ease_out(ramp(t, 0.0, 0.6))
+            c.set_source_rgba(*rgb(BLUE, 0.16 * a))         # saved area tinted
+            c.rectangle(xa, yt, xb - xa, yb - yt)
+            c.fill()
+            ya = (yt + yb) / 2                                # dimension arrow across the saved strip
+            c.set_source_rgba(*rgb(BLUE, a))
+            c.set_line_width(3)
+            c.move_to(xa + 4, ya)
+            c.line_to(xb - 4, ya)
+            c.stroke()
+            for x, sgn in ((xa + 4, 1), (xb - 4, -1)):
+                c.move_to(x, ya)
+                c.line_to(x + 14 * sgn, ya - 8)
+                c.line_to(x + 14 * sgn, ya + 8)
+                c.close_path()
+                c.fill()
+            label(c, '−%.0f %% material' % gain, (xa + xb) / 2, ya - 62, 28, alpha=a, anchor='c')
+            text(c, '%.0f → %.0f mm' % (w0, wf), (xa + xb) / 2, ya + 44, 24, True, color=BLUE, alpha=a, anchor='c')
             yield f
 
 
@@ -144,8 +185,9 @@ def template_to_sheet(dur=9.0):
         corner_tag(c, 'CUTTING', 1 - ease(ramp(t, 6.6, 7.2)))
         if la > 0:
             label(c, 'Cutting template', 1180, 420, 34, alpha=la)
-            text(c, 'SLOWINTFAST_210', 1180, 530, 30, True, alpha=la)
-            text(c, '900 × 1140 mm · 210 specimens', 1180, 572, 28, color=es.MUTED, alpha=la)
+            text(c, 'Full campaign', 1180, 530, 30, True, alpha=la)
+            text(c, 'Slow, intermediate and high strain rates', 1180, 572, 28, color=es.MUTED, alpha=la)
+            text(c, '900 × 1140 mm · 210 specimens', 1180, 612, 28, color=es.MUTED, alpha=la)
         if lb > 0:
             label(c, 'Waterjet-cut sheet', 1180, 420, 34, alpha=lb)
             text(c, 'RA980 · 1.4 mm', 1180, 530, 30, True, alpha=lb)
@@ -195,15 +237,40 @@ def cut_specimens(dur=5.5):
 
 
 # ------------------------------------------------------------------ zoom chains (CH, shear)
-def chain(names, keys, captions, tag, dur):
-    """names: images of the chain; keys: list of (t0, t1, index) camera moves to the view of image index, with the
-    image cross-faded in during the last 40 % of the move; captions: list of (t0, t1, title, sub)."""
+def arrow(c, x0, y0, x1, y1, col=RED, a=1.0, lw=6, head=26):
+    ang = math.atan2(y1 - y0, x1 - x0)
+    c.set_source_rgba(*rgb(col, a))
+    c.set_line_width(lw)
+    c.move_to(x0, y0)
+    c.line_to(x1 - head * 0.8 * math.cos(ang), y1 - head * 0.8 * math.sin(ang))
+    c.stroke()
+    c.move_to(x1, y1)
+    for s_ in (1, -1):
+        c.line_to(x1 - head * math.cos(ang + s_ * 0.45), y1 - head * math.sin(ang + s_ * 0.45))
+    c.close_path()
+    c.fill()
+
+
+def chain(names, keys, captions, tag, dur, centres=None, arrows=None):
+    """Zoom chain over aligned photos. keys: (t0, t1, index) camera moves to the view of image index (image
+    cross-faded in during the last 40 % of the move); captions: (t0, t1, title, sub); centres: name -> (x, y)
+    image point to centre the view on; arrows: (t0, name, (cx, cy, r), angles, text) arrows pointing at a
+    circle edge of an image (e.g. the hole edge)."""
     align = json.load(open(os.path.join(ASSETS, 'align.json')))
     ph = chain_world(names, align, ASSETS)
-    views = [ph[n].fit_view(cover=True) for n in names]
+    views = []
+    for n in names:
+        c_, z_, r_ = ph[n].fit_view(cover=True)
+        if centres and n in centres:
+            x, y = centres[n]
+            p = ph[n].T @ np.array([x, y, 1.0])
+            c_ = p[:2]
+            sc = math.sqrt(abs(np.linalg.det(ph[n].T[:2, :2])))     # zoom in until the centred view stays on the photo
+            need = max(W / 2 / min(x, ph[n].w - x), H / 2 / min(y, ph[n].h - y)) * 1.01
+            z_ = max(z_, need / sc)
+        views.append((c_, z_, r_))
     for i in range(int(dur * FPS)):
         t = i / FPS
-        # camera: true zoom between the upright views of successive images (rotation eased along)
         c0, z0, r0 = views[0]
         for (t0, t1, k) in keys:
             if t >= t0:
@@ -213,7 +280,6 @@ def chain(names, keys, captions, tag, dur):
                 r0 = r0 + (rb - r0) * u
         cam = cam_matrix(c0, z0, r0)
         f = Frame((0, 0, 0))
-        # images: base = last fully shown, overlay = next fading in
         alphas = [1.0] + [0.0] * (len(names) - 1)
         for (t0, t1, k) in keys:
             alphas[k] = ease(ramp(t, t0 + 0.6 * (t1 - t0), t1))
@@ -223,6 +289,20 @@ def chain(names, keys, captions, tag, dur):
             img, msk = ph[names[j]].render(cam)
             f.paste_bgr(img, alphas[j] if j > start else 1.0, msk if j > start else None)
         corner_tag(f.ctx, tag)
+        for (t0, n, (cx, cy, r), angs, txt) in (arrows or []):
+            for q, ang in enumerate(angs):
+                a = ease_out(ramp(t, t0 + 0.25 * q, t0 + 0.25 * q + 0.5))
+                if a <= 0:
+                    continue
+                th = math.radians(ang)
+                M = cam @ ph[n].T
+                p_in = M @ np.array([cx + 1.06 * r * math.cos(th), cy + 1.06 * r * math.sin(th), 1.0])
+                p_out = M @ np.array([cx + 1.55 * r * math.cos(th), cy + 1.55 * r * math.sin(th), 1.0])
+                pi = (p_in[0], p_in[1])
+                po = (pi[0] + (p_out[0] - pi[0]) * a, pi[1] + (p_out[1] - pi[1]) * a)
+                arrow(f.ctx, po[0], po[1], pi[0], pi[1], RED, a)
+                if q == 0 and txt:
+                    label(f.ctx, txt, p_out[0], p_out[1] - 64, 26, alpha=a, fill=RED, anchor='c')
         for (t0, t1, ti, sub) in captions:
             if t0 <= t <= t1:
                 a = min(ramp(t, t0, t0 + 0.6), 1 - ramp(t, t1 - 0.4, t1))
@@ -231,29 +311,34 @@ def chain(names, keys, captions, tag, dur):
 
 
 def ch_chain():
+    import align as al
+    hb = al.hole('micro_specimen_body')
+    hp = al.hole('micro_hole_pre_alesage')
     return chain(['raw_CH', 'raw_CH_close', 'micro_specimen_body', 'micro_hole_pre_alesage'],
                  [(1.0, 3.2, 1), (3.2, 5.6, 2), (5.6, 8.2, 3)],
                  [(0.3, 3.0, 'Central-hole specimen (CHD48)', 'Waterjet-cut, as received'),
                   (8.4, 11.0, 'Waterjet cut', 'Rough, irregular hole edge')],
-                 'PRE-TREATMENT · CHD48', 11.0)
+                 'PRE-TREATMENT · CHD48', 11.0,
+                 centres={'micro_specimen_body': hb[:2], 'micro_hole_pre_alesage': hp[:2]},
+                 arrows=[(8.6, 'micro_hole_pre_alesage', hp, (-20, 18, 162), 'Rough edge')])
 
 
 def sh_chain():
     return chain(['raw_SH', 'raw_SH_close', 'micro_shear_global'],
                  [(1.0, 3.2, 1), (3.2, 5.8, 2)],
                  [(0.3, 3.0, 'Shear specimen (SH)', 'Gauge slots cut by wire EDM'),
-                  (6.0, 8.0, 'Microscope', 'Shear gauge section')],
+                  (6.0, 8.0, 'Microscope', 'Shear gauge section and slots')],
                  'PRE-TREATMENT · SH', 8.0)
 
 
-def reaming(ss=12.0, dur=9.0, speed=2.0):
-    vf = 'crop=2160:1215:0:1040,scale=1920:1080'
-    for i, img in enumerate(video_frames(os.path.join(RUSH, 'IMG_2607.mov'), ss, dur, vf, speed)):
+def reaming(speed=2.4):
+    path = os.path.join(ASSETS, 'reaming_stab.mp4')
+    for i, img in enumerate(video_frames(path, 0, 8.4, 'scale=1920:1080', speed)):
         t = i / FPS
         f = Frame()
         f.paste_bgr(img)
         corner_tag(f.ctx, 'PRE-TREATMENT · CHD48')
-        caption(f.ctx, 'Reaming the hole', 'Removes the waterjet edge (×2 speed)', min(ramp(t, 0.2, 0.8), 1.0))
+        caption(f.ctx, 'Reaming the hole', 'Removes the rough waterjet edge (×2.4 speed)', min(ramp(t, 0.1, 0.6), 1.0))
         yield f
 
 
@@ -269,15 +354,13 @@ def panel(img, w, h, centre=None, zoom=1.0):
     return cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_AREA)
 
 
-def compare(pairs, labels, tag, dur, rows=None, sub=None):
-    """Side-by-side (or 2 x 2) comparison. Column headers on top (red = before / waterjet, blue = after), each
-    column framed in its colour; slow push-in. pairs: rows of [(name, centre), (name, centre)]."""
-    imgs = [[(cv2.imread(os.path.join(ASSETS, n + '.png')), c) for n, c in row] for row in pairs]
-    nr = len(imgs)
+def compare(cols_imgs, labels, tag, dur, sub=None, row_labels=None):
+    """Before / after comparison: left column = before (red), right column = after (blue); each column holds one
+    or more stacked photos [(name, centre)], framed in its colour, header labels on top; slow push-in."""
+    cols_c = [RED, BLUE]
     gut, top, bw = 24, 190, 6
     pw = (W - 3 * gut) // 2
-    ph_ = (H - top - gut - gut * (nr - 1)) // nr
-    cols = [RED, BLUE]
+    imgs = [[(cv2.imread(os.path.join(ASSETS, n + '.png')), c) for n, c in col] for col in cols_imgs]
     for i in range(int(dur * FPS)):
         t = i / FPS
         f = Frame()
@@ -286,21 +369,22 @@ def compare(pairs, labels, tag, dur, rows=None, sub=None):
         corner_tag(f.ctx, tag)
         if sub:
             text(f.ctx, sub, W - 96, 104, 28, True, alpha=a, anchor='r')
-        for k, lab in enumerate(labels):
+        for k, col in enumerate(imgs):
             x0 = gut + k * (pw + gut)
-            label(f.ctx, lab, x0 + pw / 2, top - 62, 30, alpha=a, fill=cols[k], anchor='c')
-        for r, row in enumerate(imgs):
-            for k, (im, cen) in enumerate(row):
-                x0, y0 = gut + k * (pw + gut), top + r * (ph_ + gut)
-                f.ctx.set_source_rgba(*rgb(cols[k], a))
+            label(f.ctx, labels[k], x0 + pw / 2, top - 62, 30, alpha=a, fill=cols_c[k], anchor='c')
+            n = len(col)
+            ph_ = (H - top - gut - gut * (n - 1)) // n
+            for r, (im, cen) in enumerate(col):
+                y0 = top + r * (ph_ + gut)
+                f.ctx.set_source_rgba(*rgb(cols_c[k], a))
                 f.ctx.rectangle(x0 - bw, y0 - bw, pw + 2 * bw, ph_ + 2 * bw)
                 f.ctx.fill()
                 p = panel(im, pw, ph_, cen, z)
                 f.surf.flush()
                 f.a[y0:y0 + ph_, x0:x0 + pw, :3] = (p * a + 255 * (1 - a)).astype(np.uint8)
                 f.surf.mark_dirty()
-                if rows and k == 0:
-                    label(f.ctx, rows[r], x0 + 16, y0 + 16, 20, alpha=a, fill='#000000')
+                if row_labels and row_labels[k] and row_labels[k][r]:
+                    label(f.ctx, row_labels[k][r], x0 + 16, y0 + 16, 20, alpha=a, fill='#000000')
         yield f
 
 
@@ -308,13 +392,14 @@ def hole_compare():
     import align as al
     pre = al.hole('micro_hole_pre_alesage')
     post = al.hole('micro_hole_post_alesage')
-    return compare([[('micro_hole_pre_alesage', pre), ('micro_hole_post_alesage', post)]],
+    return compare([[('micro_hole_pre_alesage', pre)], [('micro_hole_post_alesage', post)]],
                    ['Waterjet cut', 'After reaming'], 'PRE-TREATMENT · CHD48', 4.5,
                    sub='Hole edge under the microscope, same magnification')
 
 
 def shear_compare():
-    return compare([[('micro_shear_cut_bad', None), ('micro_shear_cut_good', None)],
-                    [('micro_shear_lat_cut_bad', None), ('micro_shear_lat_cut_good', None)]],
+    return compare([[('micro_shear_cut_bad', None)],
+                    [('micro_shear_cut_good', None), ('micro_shear_lat_cut_good', None)]],
                    ['Waterjet cut', 'Wire EDM'], 'PRE-TREATMENT · SH', 5.5,
-                   rows=['Cut edge, top view', 'Cut face, oblique'], sub='Shear slot edge under the microscope')
+                   sub='Cut edges under the microscope',
+                   row_labels=[['Top view'], ['Top view', 'Oblique view']])
