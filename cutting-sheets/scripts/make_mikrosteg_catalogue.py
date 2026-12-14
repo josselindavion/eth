@@ -18,10 +18,16 @@ for a mirrored specimen. Specimens without a side recess (N_MINA, N_MIPU, W_FULL
 Laser strip W_FULL: the top-left corner (rolling direction up) gets an 8 mm chamfer instead of 5 mm (user, 14/12/2026),
 to find the position and the side of the strip after the cut.
 
-Safety zone (user, 14/12/2026): 5 mm around the outline of the specimen and around the lead-in lines.
+Safety zone (user, 14/12/2026): 5 mm around the outline of the specimen and around the lead-in lines. Between two
+specimens of a plan the gap stays 5 mm as before: the zones of two neighbours may overlap.
+
+Test samples (user, 14/12/2026): 10 x UT40, orientation 0 deg, no notch code; blocks T_UT40_01 to T_UT40_10 with a mark
+on the coded end (1 to 5 triangles; a square first adds 5; 10 = two squares).
+Waterjet calibration part (workshop file Testteil_ETH_Probe.dxf, 2 per template): block WJ_CAL, as drawn.
 
 Run (from the repository root):
-    py cutting-sheets/scripts/make_mikrosteg_catalogue.py --key D:/Josselin --sample <Muster_Anschnitt.dxf>
+    py cutting-sheets/scripts/make_mikrosteg_catalogue.py --key D:/Josselin --sample <Muster_Anschnitt.dxf> \
+        --cal <Testteil_ETH_Probe.dxf>
 Outputs in cutting-sheets/catalogue/CTLG_261214/: geometries.dxf, geometries_safety_zones.pdf, validation.csv,
 README.md (written by hand).
 """
@@ -171,8 +177,59 @@ def chamfer_top_left(block):
             e.dxf.start, e.dxf.end = p
 
 
+def coded_end(poly, block):
+    """Frame of the coded end of a fir-tree specimen: point at the middle of the end, unit x along the end, unit y
+    along the axis towards the end (specimen at y < 0). The coded head is the one with the side recess."""
+    ctr, ax_, nrm, L, Wd = frame(poly)
+    arcs = [e for e in block if e.dxftype() == 'ARC' and abs(e.dxf.radius - R_RECESS) < 1e-3]
+    side = max(arcs, key=lambda a: abs((np.array([a.dxf.center.x, a.dxf.center.y]) - ctr) @ nrm))
+    s = np.sign((np.array([side.dxf.center.x, side.dxf.center.y]) - ctr) @ ax_)
+    return ctr + ax_ * s * L / 2, nrm, ax_ * s
+
+
+def mark_profile(k):
+    """Local profile of the mark of test sample k (1 to 10) along the coded end, from x = -7 (start of the notch
+    code zone): 1 to 5 triangles 1.6 x 2 mm, pitch 2.0; a square 1.8 x 2 mm first (pitch 2.4) adds 5; 10 = two
+    squares (user, 14/12/2026)."""
+    pts = [(-7.0, 0.0)]
+    x = -7.0
+    for _ in range(2 if k == 10 else 1 if k > 5 else 0):
+        pts += [(x, -2.0), (x + 1.8, -2.0), (x + 1.8, 0.0)]
+        x += 2.4
+        pts.append((x, 0.0))
+    for _ in range(0 if k == 10 else (k - 1) % 5 + 1):
+        pts += [(x + 0.8, -2.0), (x + 1.6, 0.0)]
+        x += 2.0
+        pts.append((x, 0.0))
+    return pts
+
+
+def add_test_mark(block, k):
+    """Test sample k: the straight line of the coded end is cut into the mark profile (LINE entities, same layer and
+    colour)."""
+    poly = outline_polygon(list(block))
+    o, ux, uy = coded_end(poly, block)
+    to_w = lambda p: o + p[0] * ux + p[1] * uy                     # noqa: E731
+    for e in [e for e in block if e.dxftype() == 'LINE']:
+        P = [np.array([e.dxf.start.x, e.dxf.start.y]), np.array([e.dxf.end.x, e.dxf.end.y])]
+        loc = [((p - o) @ ux, (p - o) @ uy) for p in P]
+        if all(abs(y) < 0.01 for _, y in loc):
+            xa, xb = sorted(x for x, _ in loc)
+            assert xa < -6.99 and xb > 5.0, 'end line of the coded head not as expected'
+            prof = mark_profile(k)
+            prof = prof[:-1] + [(xb, 0.0)] if abs(prof[-1][1]) < 1e-9 else prof + [(xb, 0.0)]
+            prof[0] = (xa, 0.0)
+            attribs = {'layer': e.dxf.layer, 'color': e.dxf.get('color', 256)}
+            for p, q in zip(prof[:-1], prof[1:]):
+                if math.dist(p, q) > 1e-6:
+                    block.add_line(tuple(to_w(p)), tuple(to_w(q)), dxfattribs=attribs)
+            block.delete_entity(e)
+            return
+    raise ValueError('no end line on the coded head')
+
+
 # ------------------------------------------------------------------ build
-def build(key, sample):
+def build(key, sample, cal=None):
     src = {}
     for t in FIR:
         src[t] = ('fir', os.path.join(key, 'Fir_Tree_Specimens', t + '_Fir_Tree.DXF'))
@@ -204,6 +261,32 @@ def build(key, sample):
                 blk.add_entity(e.copy())
             if bname == 'W_FULL':
                 chamfer_top_left(blk)
+            poly = outline_polygon(list(blk))
+            hl = holes(list(blk), poly)
+            leads = add_mikrostegs(blk, poly)
+            shapes[bname] = (poly, hl, leads)
+            b = poly.bounds
+            msp.add_blockref(bname, (x - b[0] + 10, row_y - b[1]))
+            x += b[2] - b[0] + 20
+            row_h = max(row_h, b[3] - b[1])
+        row_y -= row_h + 30
+    # test samples (user, 14/12/2026): 10 x UT40, 0 deg, no notch code, mark 1 to 10 on the coded end
+    extra = [[('T_UT40_%02d' % k, list(ezdxf.readfile(src['UT40'][1]).modelspace()), k) for k in range(1, 11)]]
+    # waterjet calibration part of the workshop (Testteil_ETH_Probe.dxf), as drawn, on layer 0 like the specimens
+    if cal:
+        extra.append([('WJ_CAL', list(ezdxf.readfile(cal).modelspace()), 0)])
+    for row in extra:
+        x = 0.0
+        row_h = 0.0
+        for bname, ents, k in row:
+            blk = out.blocks.new(bname)
+            for e in ents:
+                c = e.copy()
+                if bname == 'WJ_CAL':
+                    c.dxf.layer, c.dxf.color = '0', 7
+                blk.add_entity(c)
+            if k:
+                add_test_mark(blk, k)
             poly = outline_polygon(list(blk))
             hl = holes(list(blk), poly)
             leads = add_mikrostegs(blk, poly)
@@ -294,7 +377,7 @@ def draw_shape(ax, poly, hl, leads, z, lw=1.0):
 
 def draw_block_lines(ax, block, color=NAVY, lw=0.8):
     for e in block:
-        if e.dxftype() in ('LINE', 'ARC', 'CIRCLE'):
+        if e.dxftype() in ('LINE', 'ARC', 'CIRCLE', 'LWPOLYLINE'):
             pts = np.array([(v.x, v.y) for v in dpath.make_path(e).flattening(0.005)])
             col = ORANGE if (e.dxftype() == 'LINE' and abs(math.dist((e.dxf.start.x, e.dxf.start.y), (e.dxf.end.x, e.dxf.end.y)) - LEAD) < 0.01) \
                 else color
@@ -344,7 +427,7 @@ def page(pdf, out, bname, title, note, shapes):
             ('With safety zone', '%.2f x %.2f mm' % (b[2] - b[0], b[3] - b[1])),
             ('Specimen area', '%.0f mm2' % poly.area),
             ('Safety zone area (with specimen)', '%.0f mm2' % z.area),
-            ('Mikrostegs', '%d: opening %.1f mm, lead-in %.1f mm' % (len(leads), GAP, LEAD))]
+            ('Mikrostegs', '%d: opening %.1f mm, lead-in %.1f mm' % (len(leads), GAP, LEAD) if leads else 'none')]
     for i, (k, v) in enumerate(rows):
         fig.text(0.54, 0.36 - 0.04 * i, k, fontsize=11, color=GREY)
         fig.text(0.78, 0.36 - 0.04 * i, v, fontsize=11, color='black')
@@ -426,32 +509,16 @@ def test_mark_page(pdf, out, shapes):
     (6 to 9); two square notches = 10."""
     blk = out.blocks.get('FT_UT40')
     poly = shapes['FT_UT40'][0]
-    ctr, ax_, nrm, L, Wd = frame(poly)
     fig = plt.figure(figsize=(11.69, 8.27))
     fig.text(0.05, 0.94, 'Mark of the test samples (no notch code)', fontsize=20, color=NAVY, weight='bold')
     fig.text(0.05, 0.86, 'On the coded end, instead of the notch code: 1 to 5 triangular notches (1.6 mm wide, 2 mm deep) '
              '= test 1 to 5;\na square notch first (1.8 x 2 mm) adds 5 = test 6 to 9; two square notches = test 10.\n'
              'Other shape than the notch code (rectangular notches 1 mm wide, 3 mm deep): a test sample cannot be taken '
              'for a coded specimen; read by eye.', fontsize=11, color=GREY)
-    # end of the head with the side recess = coded head
-    arcs = [e for e in blk if e.dxftype() == 'ARC' and abs(e.dxf.radius - R_RECESS) < 1e-3]
-    side = max(arcs, key=lambda a: abs((np.array([a.dxf.center.x, a.dxf.center.y]) - ctr) @ nrm))
-    s = np.sign((np.array([side.dxf.center.x, side.dxf.center.y]) - ctr) @ ax_)
-    end = ctr + ax_ * s * L / 2
-    # local frame: x along the end, y along the axis towards the coded end (end at y = 0)
-    to_local = lambda P: affinity.affine_transform(P, [nrm[0], nrm[1], ax_[0] * s, ax_[1] * s,     # noqa: E731
-                                                       -(end @ nrm), -(end @ (ax_ * s))])
-    head = to_local(poly)
+    o, ux, uy = coded_end(poly, blk)
+    to_local = lambda P: affinity.affine_transform(P, [ux[0], ux[1], uy[0], uy[1], -(o @ ux), -(o @ uy)])  # noqa: E731
     for k in range(1, 11):
-        marks = []
-        x = -7.0                                             # the notch code spans about -7 to +5 mm
-        for _ in range(2 if k == 10 else 1 if k > 5 else 0):     # 10 = two squares (user, 14/12/2026)
-            marks.append(box(x, -2.0, x + 1.8, 0.1))
-            x += 2.4
-        for _ in range(0 if k == 10 else (k - 1) % 5 + 1):
-            marks.append(Polygon([(x, 0.1), (x + 0.8, -2.0), (x + 1.6, 0.1)]))
-            x += 2.0
-        shape = head.difference(unary_union(marks))
+        shape = to_local(shapes['T_UT40_%02d' % k][0])          # outline read from the DXF block T_UT40_k
         axk = fig.add_axes([0.04 + 0.19 * ((k - 1) % 5), 0.46 - 0.38 * ((k - 1) // 5), 0.17, 0.34])
         for g in getattr(shape, 'geoms', [shape]):
             axk.add_patch(MplPolygon(np.array(g.exterior.coords), closed=True, fc='white', ec=NAVY, lw=1.2))
@@ -459,9 +526,9 @@ def test_mark_page(pdf, out, shapes):
         axk.set_ylim(-30, 4)
         axk.set_aspect('equal')
         axk.axis('off')
-        axk.set_title('Test %d' % k, fontsize=13, color=NAVY)
-    fig.text(0.05, 0.03, 'Drawn on the head of UT40 (all fir-tree heads are the same); the marks stay within the 13 mm '
-             'of the notch code, away from the Mikrostegs.', fontsize=10, color=GREY)
+        axk.set_title('Test %d  (T_UT40_%02d)' % (k, k), fontsize=13, color=NAVY)
+    fig.text(0.05, 0.03, 'Blocks T_UT40_01 to T_UT40_10 of geometries.dxf: UT40, orientation 0 deg, same Mikrostegs and safety zone as '
+             'UT40; the marks stay within the zone of the notch code, away from the Mikrostegs.', fontsize=10, color=GREY)
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -470,9 +537,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--key', default='D:/Josselin')
     ap.add_argument('--sample', required=True)
+    ap.add_argument('--cal', help='waterjet calibration part of the workshop (Testteil_ETH_Probe.dxf)')
     a = ap.parse_args()
     plt.rcParams['font.family'] = 'Carlito'
-    out, shapes = build(a.key, a.sample)
+    out, shapes = build(a.key, a.sample, a.cal)
     dev, vlines, cd = validate(out, a.sample)
     print('validation X_NT20_65 vs sample, in the frame of each recess: max deviation %.4f mm' % dev)
     for l in vlines:
@@ -501,6 +569,10 @@ def main():
         page(pdf, out, 'W_FULL', 'W_FULL (laser engraving strip)', 'No code; top-left corner chamfer 8 mm (the 3 '
              'others 5 mm): position and side of the strip after the cut; rolling direction up', shapes)
         test_mark_page(pdf, out, shapes)
+        if 'WJ_CAL' in shapes:
+            page(pdf, out, 'WJ_CAL', 'WJ_CAL (waterjet calibration part)', 'Workshop file Testteil_ETH_Probe.dxf, '
+                 'as drawn (slots 1 and 2 mm, hole 4.8 mm); '
+                 'no recess, so no Mikrosteg; 2 per template', shapes)
     print('written', OUT)
 
 
