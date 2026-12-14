@@ -9,7 +9,7 @@
 | File | Content |
 |---|---|
 | `geometries.dxf` | 470 blocks: every block of the barcoded files (`X_<type>_NN`, `N_MINA_NN`, `N_MIPU_NN`, `W_FULL`) and the fir-tree outlines without code (`FT_<type>`), each with its 2 Mikrostegs and lead-ins; the blocks are inserted in the model space, one row per file |
-| `geometries_safety_zones.pdf` | detail of a Mikrostegs with dimensions, one page per type (block `_00`) with the 5 mm safety zone, proposal for the mark of the test samples |
+| `geometries_safety_zones.pdf` | detail of a Mikrostegs with dimensions, one page per type (block `_00`) with the 5 mm safety zone, mark of the test samples (test 10 = two squares) |
 | `source/Muster_Anschnitt.dxf` | the workshop sample (NT20 with its two Mikrostegs and lead-ins) |
 | `validation.csv` | per block: outline size, number of Mikrostegs, size with the safety zone; check against the workshop sample |
 

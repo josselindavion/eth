@@ -422,17 +422,17 @@ def mikrosteg_page(pdf, out, shapes):
 
 
 def test_mark_page(pdf, out, shapes):
-    """Proposal: mark of the test samples (no notch code): triangular notches on the coded end, 1 to 5; a square notch
-    first adds 5 (6 to 10)."""
+    """Mark of the test samples (no notch code): triangular notches on the coded end, 1 to 5; a square notch first adds 5
+    (6 to 9); two square notches = 10."""
     blk = out.blocks.get('FT_UT40')
     poly = shapes['FT_UT40'][0]
     ctr, ax_, nrm, L, Wd = frame(poly)
     fig = plt.figure(figsize=(11.69, 8.27))
-    fig.text(0.05, 0.94, 'Proposal: mark of the test samples (no notch code)', fontsize=20, color=NAVY, weight='bold')
-    fig.text(0.05, 0.89, 'On the coded end, instead of the notch code: 1 to 5 triangular notches (1.6 mm wide, 2 mm deep) '
-             '= test 1 to 5; a square notch first (1.8 x 2 mm) adds 5 = test 6 to 10.\nOther shape than the code '
-             '(rectangular notches 1 mm wide, 3 mm deep), so a test sample cannot be taken for a coded specimen; '
-             'read by eye.', fontsize=11, color=GREY)
+    fig.text(0.05, 0.94, 'Mark of the test samples (no notch code)', fontsize=20, color=NAVY, weight='bold')
+    fig.text(0.05, 0.86, 'On the coded end, instead of the notch code: 1 to 5 triangular notches (1.6 mm wide, 2 mm deep) '
+             '= test 1 to 5;\na square notch first (1.8 x 2 mm) adds 5 = test 6 to 9; two square notches = test 10.\n'
+             'Other shape than the notch code (rectangular notches 1 mm wide, 3 mm deep): a test sample cannot be taken '
+             'for a coded specimen; read by eye.', fontsize=11, color=GREY)
     # end of the head with the side recess = coded head
     arcs = [e for e in blk if e.dxftype() == 'ARC' and abs(e.dxf.radius - R_RECESS) < 1e-3]
     side = max(arcs, key=lambda a: abs((np.array([a.dxf.center.x, a.dxf.center.y]) - ctr) @ nrm))
@@ -445,10 +445,10 @@ def test_mark_page(pdf, out, shapes):
     for k in range(1, 11):
         marks = []
         x = -7.0                                             # the notch code spans about -7 to +5 mm
-        if k > 5:
+        for _ in range(2 if k == 10 else 1 if k > 5 else 0):     # 10 = two squares (user, 14/12/2026)
             marks.append(box(x, -2.0, x + 1.8, 0.1))
             x += 2.4
-        for _ in range((k - 1) % 5 + 1):
+        for _ in range(0 if k == 10 else (k - 1) % 5 + 1):
             marks.append(Polygon([(x, 0.1), (x + 0.8, -2.0), (x + 1.6, 0.1)]))
             x += 2.0
         shape = head.difference(unary_union(marks))
