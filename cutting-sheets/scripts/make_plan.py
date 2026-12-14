@@ -68,7 +68,8 @@ SIDES = ('left', 'bottom', 'right', 'top')       # bottom = start of the rolling
 # the only keys an order may contain (anything else is rejected, so that a typo or an old key is not ignored)
 ORDER_KEYS = ('name', 'templates', 'sheet', 'clamping', 'clamps', 'clamp_margin', 'machine_area', 'machine_position',
               'placement_margin', 'edge_margin', 'gap', 'assign_time', 'fill_tries', 'fill_time', 'time', 'seed', 'max_sheets',
-              'spread_distance', 'spread_tries', 'forbidden', 'forbidden_margin', 'specimen_id', 'specimens')
+              'spread_distance', 'spread_tries', 'forbidden', 'forbidden_margin', 'specimen_id', 'specimens',
+              'per_sheet')
 
 
 class OrderError(Exception):
@@ -166,6 +167,9 @@ def read_order(path):
         'spread_tries': max(1, int(o.get('spread_tries', 1))),    # placements tried to keep the repeats apart
         'specimen_id': o.get('specimen_id') or {},
         'lines': list(o['specimens']),
+        # optional: pieces put on EVERY sheet of the plan after the placement, in the free room (e.g. the waterjet
+        # calibration part, 1 per sheet: user 14/12/2026): list of {type, angle, count}
+        'per_sheet': list(o.get('per_sheet') or []),
     }
     cfg['W'], cfg['H'] = _size('sheet', o['sheet'], '600x500')     # W = TD (x), H = RD (y)
     cfg['forbidden_rects'] = _forbidden(o.get('forbidden'))          # optional (partly used sheet), else None
@@ -232,7 +236,9 @@ def expand(cfg, temps):
 # ============================================================
 # SPECIMENS -> BLOCKS
 # ============================================================
-def build_specimens(specs, path):
+def build_specimens(specs, path, mikrostegs=False):
+    """One block per specimen: template + notch code + recesses; mikrostegs=True (final DXF, new geometries): the
+    recesses opened into Mikrostegs with their lead-ins."""
     doc = ezdxf.new('R2000', setup=True)
     doc.header['$INSUNITS'] = 4
     for c, ln in mt.LAYERS.items():
@@ -241,8 +247,9 @@ def build_specimens(specs, path):
         T = s['T']
         blk = doc.blocks.new(s['block'])
         # template + notch code + half-circle recesses of the Mikrostegs (mikrosteg.py)
-        ms.add_to_block(blk, ms.specimen_prims(T, s['a_digit'], s['index']), mt.LAYERS)
-    doc.saveas(path)
+        ms.add_to_block(blk, ms.specimen_prims(T, s['a_digit'], s['index'], mikrostegs=mikrostegs), mt.LAYERS)
+    if path:
+        doc.saveas(path)
     return doc
 
 
@@ -294,6 +301,107 @@ def code_check(R, rows, specs_by_block, on_progress=None):
         if on_progress:
             on_progress(rows.index(r) + 1)
     return bad
+
+
+def per_sheet_specs(cfg, temps, n_sheets):
+    """Specimens of the order field per_sheet, for n_sheets sheets: [[spec, ...] per sheet]."""
+    out = []
+    for k in range(n_sheets):
+        row = []
+        for j, line in enumerate(cfg['per_sheet'], 1):
+            T = temps.get(str(line.get('type', '')).upper())
+            if T is None or T.has_code:
+                raise OrderError('per_sheet line %d (%s): unknown type or type with a notch code' % (j, line))
+            ang = float(line.get('angle', 0))
+            for i in range(int(line.get('count', 1))):
+                n = k * 100 + j * 10 + i + 1
+                row.append({'T': T, 'angle': ang, 'rot': (ang + T.angle_offset) % 360.0, 'a_digit': None,
+                            'index': n, 'line': 'per_sheet %d' % j, 'test_geometry': '',
+                            'block': '%s__%03ddeg__s%d_%d' % (T.alias, round(ang), k + 1, i + 1)})
+        out.append(row)
+    return out
+
+
+def insert_free(sheet, spec, polys, cfg, step=1.0):
+    """Puts spec in the free room of one placed sheet: first position (lowest, then leftmost; rotation r or r + 180,
+    fixed types r only) where its placement shape is inside the effective area, out of the keep-out zones and at least
+    the gap from every other piece. Returns the placed tuple, or None."""
+    from shapely.prepared import prep
+    from shapely.ops import unary_union
+    from shapely import affinity
+    z = cfg['zones']
+    area = z['shape']
+    if z['forbidden_keepouts']:
+        area = area.difference(unary_union(z['forbidden_keepouts']))
+    others = unary_union([p[4] for p in sheet]).buffer(cfg['gap'] + 0.05, resolution=16) if sheet else None
+    free = area.difference(others) if others is not None else area
+    free_p = prep(free)
+    x0, y0, x1, y1 = free.bounds
+    rots = [spec['rot']] if spec['T'].fixed else [spec['rot'], (spec['rot'] + 180.0) % 360.0]
+    best = None
+    for r in rots:
+        P = affinity.rotate(polys[spec['T'].kind], r, origin=(0, 0))
+        bx0, by0, bx1, by1 = P.bounds
+        y = y0 - by0
+        while y + by1 <= y1 and (best is None or y < best[3]):
+            x = x0 - bx0
+            while x + bx1 <= x1:
+                if free_p.contains(affinity.translate(P, x, y)):
+                    if best is None or (y, x) < (best[3], best[2]):
+                        best = (spec, r, x, y, affinity.translate(P, x, y))
+                    break
+                x += step
+            y += step
+    return best
+
+
+def mikrosteg_check(dxf, rows, specs_by_block, pieces, cfg):
+    """Final DXF (with the Mikrostegs): every specimen of the new geometries has its 2 lead-ins where the template
+    says, and every lead-in is at least the gap from the other pieces and their lead-ins, inside the effective area
+    and out of the keep-out zones (5 mm safety zone, user 14/12/2026). Returns (status, text, issues)."""
+    from shapely import affinity
+    from shapely.geometry import LineString, Point
+    doc = ezdxf.readfile(dxf)
+    found = {}
+    for ins in doc.modelspace().query('INSERT'):
+        lines = [LineString([(e.dxf.start.x, e.dxf.start.y), (e.dxf.end.x, e.dxf.end.y)])
+                 for e in ins.virtual_entities() if e.dxftype() == 'LINE'
+                 and abs(math.dist((e.dxf.start.x, e.dxf.start.y), (e.dxf.end.x, e.dxf.end.y)) - ms.LEAD) < 1e-3]
+        found[ins.dxf.name] = lines
+    bad, leads_all, n = [], [], 0
+    for r in rows:
+        s = specs_by_block[r['block']]
+        want = [affinity.translate(affinity.rotate(LineString([a, b]), r['rotation_deg'], origin=(0, 0)),
+                                   r['insert_x_mm'], r['insert_y_mm']) for a, b in ms.lead_ins(s['T'])]
+        got = found.get(r['block'], [])
+        ok = len(got) >= len(want) and all(min(w.hausdorff_distance(g) for g in got) < 0.01 for w in want) if want             else True
+        if not ok:
+            bad.append('%s: %d lead-in(s) found, %d expected' % (r['block'], len(got), len(want)))
+        n += len(want)
+        leads_all += [(r, w) for w in want]
+    z = cfg['zones']
+    ox_of = lambda r: (r['sheet'] - 1) * (cfg['W'] + sp.SHEET_SPACING)     # noqa: E731
+    issues = []
+    for r, w in leads_all:
+        ox = ox_of(r)
+        wl = affinity.translate(w, -ox, 0)
+        if not z['shape'].buffer(1e-3).contains(wl):
+            bad.append('%s: lead-in outside the effective area or in a keep-out zone' % r['block'])
+            issues.append(((wl.centroid.x + ox, wl.centroid.y), r['sheet']))
+        for p in pieces:
+            if p is r.get('piece'):
+                continue
+            d = p.poly.distance(w)
+            if d < cfg['gap'] - 0.01:
+                bad.append('%s: lead-in %.2f mm from another piece' % (r['block'], d))
+                issues.append(((w.centroid.x, w.centroid.y), r['sheet']))
+        for r2, w2 in leads_all:
+            if r2 is not r and w.distance(w2) < cfg['gap'] - 0.01:
+                bad.append('%s: lead-in %.2f mm from the lead-in of %s' % (r['block'], w.distance(w2), r2['block']))
+    status = 'OK' if not bad else 'ERROR'
+    text = ('%d lead-ins (Mikrostegs) in the final DXF as in the templates, each at least %g mm from the other pieces '
+            'and lead-ins, inside the effective area' % (n, cfg['gap'])) if not bad else '; '.join(bad[:8])
+    return status, text
 
 
 # ============================================================
@@ -486,7 +594,7 @@ def _run(order_path, seconds, final, tmp, spread_tries=None):
     polys = {}
     for sp_ in specs:
         if sp_['T'].kind not in polys:
-            polys[sp_['T'].kind] = mt.template_polygon(sp_['T'], closed=True)    # outline without notches
+            polys[sp_['T'].kind] = ms.placement_polygon(sp_['T'])   # outline without notches + lead-ins
     t0 = time.time()
     state = {'bar': None, 'label': None}
 
@@ -532,6 +640,27 @@ def _run(order_path, seconds, final, tmp, spread_tries=None):
     sheets = best[1]
     if state['bar']:
         state['bar'].done()
+    # types that may not be turned by 180 deg (W_FULL): back to their angle (their placement shape is symmetric)
+    for sh_ in sheets:
+        for i, p in enumerate(sh_):
+            if p[0]['T'].fixed and abs((p[1] - p[0]['rot']) % 360.0) > 1e-6:
+                sh_[i] = sp._placed(p[0], p[0]['rot'], p[2], p[3], polys)
+    # pieces on every sheet (per_sheet): in the free room left by the placement
+    if cfg['per_sheet']:
+        extra = per_sheet_specs(cfg, temps, len(sheets))
+        for k, row in enumerate(extra):
+            for s_ in row:
+                if s_['T'].kind not in polys:
+                    polys[s_['T'].kind] = ms.placement_polygon(s_['T'])
+                p = insert_free(sheets[k], s_, polys, cfg)
+                if p is None:
+                    raise OrderError('sheet %d: no room left for %s (per_sheet)' % (k + 1, s_['T'].alias))
+                sheets[k].append(p)
+                specs.append(s_)
+                specs_by_block[s_['block']] = s_
+                ms.add_to_block(libdoc.blocks.new(s_['block']), ms.specimen_prims(s_['T'], None, None), mt.LAYERS)
+        print('    per sheet: %s added on each of the %d sheet(s)' % (
+            ', '.join('%d x %s' % (int(l.get('count', 1)), l['type']) for l in cfg['per_sheet']), len(sheets)))
     print('    %d sheet(s) in %.0f s%s: %s' % (len(sheets), time.time() - t0,
                                            (' (placement with seed %d kept)' % best[2]) if cfg['spread_tries'] > 1
                                            else '', '; '.join('sheet %d = %d specimens, %.0f mm'
@@ -574,6 +703,13 @@ def _run(order_path, seconds, final, tmp, spread_tries=None):
     checks = list(R['checks']) + [('Specimens vs order', 'OK' if not bad else 'ERROR',
                                    '%d of %d specimens: outline = template, code read in the DXF = code ordered, '
                                    'direction = angle ordered' % (len(rows) - len(bad), len(rows)))]
+    if any(ms.drawn_recesses(s['T']) for s in specs):
+        # final DXF: the same plan, recesses opened into the Mikrostegs with their lead-ins (sample of the workshop)
+        libdoc_ms = build_specimens(specs, None, mikrostegs=True)
+        rows_ms = sp.write_dxf(dxf, sheets, libdoc_ms, W, H)
+        assert [(a['block'], a['insert_x_mm'], a['insert_y_mm']) for a in rows_ms] == \
+            [(a['block'], a['insert_x_mm'], a['insert_y_mm']) for a in rows]
+        checks.append(('Mikrostegs',) + mikrosteg_check(dxf, rows, specs_by_block, R['pieces'], cfg))
     for c in checks:
         print('    %-24s %-8s %s' % c)
     for b in bad:

@@ -7,8 +7,8 @@ with its cut lines in the EDM colours, and its dimensions (without "min").
 
     py cutting-sheets/scripts/make_dxf_sheet_pdf.py <file.dxf> [...]        -> <file.pdf> next to each DXF
 
-One page per sheet frame of the DXF. No "Mikrosteg" label: the DXF have no micro-joints (no red entity); it is
-added automatically when a DXF has red (colour 1) entities. Clamping zones (user, 13/11/2026): taken from the module
+One page per sheet frame of the DXF. The Mikrostegs of 14/12/2026 (opening + lead-in, as on the workshop sample) are
+drawn in the colour of their outline; the "Mikrosteg" label is added only when a DXF has red (colour 1) entities. Clamping zones (user, 13/11/2026): taken from the module
 order of the DXF (name -> materials_data.FILE_NAMES -> orders/modules/MOD_<module>_<size>mm_WATERJET.yaml), drawn
 hatched in orange with the label "Clamping zone".
 """

@@ -131,12 +131,119 @@ def add_recesses(prims, kind):
     return prims
 
 
-def specimen_prims(T, a_digit=None, index=None):
-    """All primitives of a specimen: template, code (if any) and recesses."""
+# ------------------------------------------------------------
+# new geometries (14/12/2026): the recesses R 1.5 are drawn in the outline; the Mikrosteg is made as on the workshop
+# sample Muster_Anschnitt.dxf (make_mikrosteg_catalogue.py, checked to 0.0003 mm): the half circle is opened over
+# GAP at its deepest point and a straight lead-in of LEAD mm starts at one end of the opening, parallel to the axis
+# of the recess, out of the specimen (2.1 mm beyond its edge).
+# ------------------------------------------------------------
+GAP = 1.2                                              # mm, opening = Mikrosteg
+HALF = math.degrees(math.asin(GAP / 2 / R))            # 23.578 deg, half angle of the opening
+LEAD = 3.5                                             # mm, lead-in
+
+
+def recess_indices(prims):
+    """Indices of the recesses drawn in an outline: half circles (arcs of 180 deg) of radius R."""
+    return [i for i, p in enumerate(prims) if p[0] == 'A' and abs(p[2] - R) < 1e-3
+            and abs(_span(p[3], p[4]) - 180.0) < 0.5]
+
+
+def drawn_recesses(T):
+    """True for the new geometries (recesses in the template), False for the old ones (recesses added here)."""
+    return bool(recess_indices([from_entity(e, c) for e, c in T.ents]))
+
+
+def _closed_prims(T):
+    prims = [from_entity(e, c) for e, c in T.ents]
+    if T.has_code:
+        prims.append(('L',) + tuple(T.closing_prim()))
+    return prims
+
+
+def lead_sides(prims):
+    """Side of the lead-in of each recess (index -> +1: at angle mid + HALF, -1: at mid - HALF), rule of the workshop
+    sample: in the frame of the recess (centre at the origin, +y into the specimen), x = +0.6 mm on the recess of the
+    end without code, x = -0.6 mm on the recess on the side of the coded head (mirrored for a mirrored specimen);
+    specimens without a side recess (N_MINA, N_MIPU, W_FULL): x = +0.6 mm on both."""
+    import numpy as np
+    idx = recess_indices(prims)
+    poly = polygon(prims)
+    r = poly.minimum_rotated_rectangle
+    c = np.array(r.exterior.coords)[:4]
+    e = [c[(i + 1) % 4] - c[i] for i in range(4)]
+    i = int(np.argmax([np.hypot(*v) for v in e]))
+    ax = e[i] / np.hypot(*e[i])
+    nrm = np.array([-ax[1], ax[0]])
+    ctr = np.array([r.centroid.x, r.centroid.y])
+    Wd = np.hypot(*e[(i + 1) % 4])
+    info = [(k, (np.array(prims[k][1]) - ctr) @ ax, (np.array(prims[k][1]) - ctr) @ nrm) for k in idx]
+    side = [t for t in info if abs(t[2]) > 0.3 * Wd]
+    end = [t for t in info if abs(t[2]) <= 0.3 * Wd]
+    if len(side) == 1 and len(end) == 1:
+        a_dir = ax * np.sign(side[0][1])
+        n_dir = nrm * np.sign(side[0][2])
+        flip = 1 if a_dir[0] * n_dir[1] - a_dir[1] * n_dir[0] < 0 else -1
+        return {side[0][0]: flip, end[0][0]: -flip}
+    return {k: -1 for k in idx}
+
+
+def open_mikrostegs(prims, sides):
+    """Recesses -> Mikrostegs: each half circle becomes two arcs (opening GAP at its deepest point) + the lead-in
+    line (same colour). Returns (primitives, lead-ins [((x0, y0), (x1, y1))])."""
+    out, leads = [], []
+    for k, p in enumerate(prims):
+        if k not in sides:
+            out.append(p)
+            continue
+        (cx, cy), a0, col = p[1], p[3], p[5]
+        mid = a0 + 90.0                                    # deepest point of the recess, into the specimen
+        out.append(('A', (cx, cy), R, a0 % 360.0, (mid - HALF) % 360.0, col))
+        out.append(('A', (cx, cy), R, (mid + HALF) % 360.0, (a0 + 180.0) % 360.0, col))
+        ang = math.radians(mid + sides[k] * HALF)
+        P = (cx + R * math.cos(ang), cy + R * math.sin(ang))
+        Q = (P[0] - LEAD * math.cos(math.radians(mid)), P[1] - LEAD * math.sin(math.radians(mid)))
+        out.append(('L', P, Q, col))
+        leads.append((P, Q))
+    return out, leads
+
+
+def lead_ins(T):
+    """Lead-in lines of a template (template frame); [] for the old geometries."""
+    if not drawn_recesses(T):
+        return []
+    prims = _closed_prims(T)
+    return open_mikrostegs(prims, lead_sides(prims))[1]
+
+
+def specimen_prims(T, a_digit=None, index=None, mikrostegs=False):
+    """All primitives of a specimen: template, code (if any) and the recesses. Old geometries: the recesses are added
+    here (POSITIONS). New geometries (recesses drawn): closed half circles, or with mikrostegs=True opened into the
+    Mikrostegs with their lead-ins (final DXF only: the outline is then no longer closed)."""
     prims = [from_entity(e, c) for e, c in T.ents]
     if T.has_code:
         prims += [('L', a, b, c) for a, b, c in T.code_prims(a_digit, index)]
-    return add_recesses(prims, T.kind)
+    if not drawn_recesses(T):
+        return add_recesses(prims, T.kind)
+    if not mikrostegs:
+        return prims
+    return open_mikrostegs(prims, lead_sides(_closed_prims(T) if T.has_code else prims))[0]
+
+
+def placement_polygon(T):
+    """Shape given to the placement: closed outline (no code) + the lead-ins (so that the gap and the margins also hold
+    in front of each lead-in: 5 mm safety zone, user 14/12/2026); for a type that may not be turned by 180 deg
+    (T.fixed), the union with its turned shape, so that it can be put back to its angle after the placement."""
+    from shapely import affinity
+    from shapely.ops import unary_union
+    from make_templates import template_polygon
+    P = template_polygon(T, closed=True)
+    leads = lead_ins(T)
+    if leads:
+        P = unary_union([P] + [LineString([a, b]).buffer(0.05, cap_style=2) for a, b in leads])
+        P = P.buffer(0)
+    if getattr(T, 'fixed', False):
+        P = unary_union([P, affinity.rotate(P, 180.0, origin=(0, 0))])
+    return P
 
 
 def specimen_polygon(T, a_digit=None, index=None):
@@ -145,6 +252,10 @@ def specimen_polygon(T, a_digit=None, index=None):
 
 def mark_points(T):
     """Position of each Mikrosteg = bottom of its recess (template frame), for the notice."""
+    if drawn_recesses(T):
+        prims = [from_entity(e, c) for e, c in T.ents]
+        return [(prims[k][1][0] + R * math.cos(math.radians(prims[k][3] + 90.0)),
+                 prims[k][1][1] + R * math.sin(math.radians(prims[k][3] + 90.0))) for k in recess_indices(prims)]
     out = []
     base = polygon([from_entity(e, c) for e, c in T.ents] +
                    ([('L', a, b, c) for a, b, c in [T.closing_prim()]] if T.has_code else []))

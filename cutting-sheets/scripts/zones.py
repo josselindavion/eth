@@ -161,7 +161,10 @@ def legend_handles(z):
     n = z['numbers']
     c = ', '.join('%s %g' % (k, v) for k, v in n['clamping'].items() if v)
     if n.get('n_clamps'):
-        c = (c + '; ' if c else '') + '%d clamps %g along the edge x %g deep' % ((n['n_clamps'],) + n['clamp_size'])
+        sizes = sorted(set((float(k['width']), float(k['depth'])) for k in n['clamps']))
+        c = (c + '; ' if c else '') + (('%d clamps %g along the edge x %g deep' % ((n['n_clamps'],) + sizes[0]))
+                                       if len(sizes) == 1 else '%d clamping zones: %s' % (n['n_clamps'], ', '.join(
+                                           '%g x %g' % s for s in sizes)))
     h = [Patch(fill=False, hatch='////', ec=COLOURS['clamping'], label='clamping (%s mm)' % (c or 'none')),
          Patch(fill=False, ec=COLOURS['machine'], ls='--',
                label=('usable area %g (RD) x %g (TD) mm' if n.get('whole_sheet')

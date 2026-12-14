@@ -30,7 +30,7 @@ py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/CAMPAIGN_600x500mm_
 | `orders/C_SHEET2_600x500mm_WATERJET.yaml` | campaign C only, its sheet 2: the rest of campaign C, 46 specimens + 3 LASER |
 | `orders/B_LARGE_900x1146mm_WATERJET.yaml` | campaign B on **one large sheet** (RA980, RA1200, CR1200Y1500T): one plan of 900 (RD) × 1146 (TD) that replaces the 3 sheets of B (same 186 specimens and codes + 4 LASER), 4 clamps of the L. The 600 × 500 plans stay for the 600 × 500 sheets |
 | `orders/campaign_sources/` | written by `make_campaign_orders.py`: `TENSION_AB` (156 tension-type + 4 LASER), `SHEAR_A` (54), `SHEAR_B` (30) |
-| `orders/modules/` | the **modules** (modular strategy of 12/11/2026), written by `make_module_orders.py`: SLOW78 (campaign A slow, 2 sheets, L clamping 60 mm, edge 15 mm), MEDIUM66 / HIGH66 (A; same specimens, codes 4-6 / 7-9), MH18 (C, medium + high on one sheet; L clamping 60 mm, edge 15 mm), A_LARGE (whole campaign A on 900 × 1140, 7 clamps); modules of each material in `scripts/materials_data.py`; PDF `campaigns/module_templates.pdf` |
+| `orders/modules/` | the **modules** (modular strategy of 12/11/2026), written by `make_module_orders.py`; since 14/12/2026 with the new geometries (`CTLG_261214T`), the Qualicut clamping zones, 1 `WJ_CAL` per sheet and the test samples: SLOW78 (campaign A slow, 2 sheets, edge 15 mm), SLOW78T (SLOW78 + tests 1-10, for AAG111), MEDIUM66 / HIGH66 (A; same specimens, codes 4-6 / 7-9; tests 1-5 / 6-10), MH18 (C, medium + high on one sheet, tests 1-10, edge 15 mm); A_LARGE (whole campaign A on 900 × 1140, 7 clamps) is not redone: order of 13/11/2026; modules of each material in `scripts/materials_data.py` |
 | `orders/PARTLY_USED_600x500mm_WATERJET_TEST.yaml` | test of the optional forbidden zone (partly used 600 × 500 sheet of 11/11/2026): 24 specimens for the test (campaign C, medium and high rate, tension-type at 0°) |
 
 Campaigns A, B and C are nested (C inside B inside A, same notch codes), so they share their first sheets (`make_nested_orders.py`, journal of 12/11/2026; strategy of the morning of 12/11, replaced by the modules below). Every campaign has 4 LASER (1 on sheet 1 + 3).
@@ -320,6 +320,31 @@ edge. The recesses are part of the closed contour (really cut); there is no gap 
 Positions chosen with the user on 03/11/2026: opposite places, in the clamping zones, as far as possible from the test
 zone (figures in `journal/2026-11-03.md`). The final check compares every specimen of the DXF with its template
 **including the recesses**.
+
+### New geometries (14/12/2026)
+
+Templates `catalogue/CTLG_261214T` (written by `build_catalogue_261214.py` + `make_templates.py` from the key folders
+`barcoded_specimens/`; every block of the key rebuilt from its template: code = block number, outline within
+0.001 mm). The **recesses R 1.5 mm are drawn in the new outlines**, so `mikrosteg.py` adds none; it makes the
+**Mikrosteg as on the workshop sample `Muster_Anschnitt.dxf`**: the half circle is opened over 1.2 mm at its deepest
+point and a straight **lead-in of 3.5 mm** starts at one end of the opening, out of the specimen (2.1 mm beyond its
+edge). Checked against the sample: 0.0003 mm.
+
+- The placement gets the outline **plus the lead-ins**: the gap (5 mm) and the margins also hold in front of every
+  lead-in (5 mm safety zone, user 14/12/2026).
+- The plan is first written and checked with the closed recesses (contours, gaps, margins, clamps, outline and code
+  of every specimen read back); then the final DXF is written again with the Mikrostegs and checked (check
+  `Mikrostegs`: every lead-in where the template says, at least the gap from the other pieces and lead-ins, inside the
+  effective area).
+- Names: CH05 (was CHD48), UT15 (UT19), UT100 (new), N_MINA (MNAK_RECT_HOLE), N_MIPU (MNAK_RECT_FULL), W_FULL (LASER;
+  top-left chamfer 8 mm, never turned by 180°: `fixed` in `templates.csv`). The old names stay accepted.
+- **Test samples** `T_UT40_01` to `T_UT40_10`: UT40 at 0°, no notch code, mark 1 to 10 cut in place of the code
+  (1-5 triangles; a square first adds 5; 10 = two squares). 10 per material.
+- **Calibration part** `WJ_CAL` (workshop file `Testteil_ETH_Probe.dxf`): order field `per_sheet`, e.g.
+  `per_sheet: [{type: WJ_CAL, angle: 0, count: 1}]` = 1 on every sheet of the plan, put in the room left by the
+  placement.
+- Clamping zones of the waterjet (Qualicut, 18/11/2026): `clamps` with a band of 20 × 100 mm in the bottom-left
+  corner along the left edge and two zones of 50 × 50 mm on the bottom edge (x 100-150 and 400-450 mm).
 
 ## The notch code
 

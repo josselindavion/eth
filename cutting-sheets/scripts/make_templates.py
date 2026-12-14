@@ -60,12 +60,25 @@ CATALOGUE_ALIASES = {
     'MNAK_FULL': ['MNAK_ROUND_FULL', 'MNAK_FULL', 'DISC0'], 'MNAK_HOLE': ['MNAK_ROUND_HOLE', 'MNAK_HOLE', 'DISC2'],
     'TENS_FULL': ['LASER', 'TENS_FULL', 'STRIP'],
     'MNAK_RECT_HOLE': ['MNAK_RECT_HOLE', 'MNAK_RECT'],    # complementary catalogue (build_mnak_rect.py)
-    'MNAK_RECT_FULL': ['MNAK_RECT_FULL']}
+    'MNAK_RECT_FULL': ['MNAK_RECT_FULL'],
+    # new geometries of 14/12/2026 (key: barcoded_specimens; build_catalogue_261214.py), names of the key files;
+    # the old names stay accepted in an order file
+    'X_UT40': ['UT40', 'UTUT', 'UT'], 'X_NT20': ['NT20'], 'X_NT06': ['NT06', 'NT6.67'],
+    'X_CH05': ['CH05', 'CHD48', 'CHCH', 'CH'], 'X_UT100': ['UT100'],
+    'X_UT15': ['UT15', 'UT19', 'UTST'], 'X_SHLD': ['SHLD'], 'X_SHMD': ['SHMD'], 'X_SHHD': ['SHHD'],
+    'N_MINA': ['N_MINA', 'MNAK_RECT_HOLE', 'MNAK_RECT'], 'N_MIPU': ['N_MIPU', 'MNAK_RECT_FULL'],
+    'W_FULL': ['W_FULL', 'LASER', 'TENS_FULL', 'STRIP'], 'WJ_CAL': ['WJ_CAL']}
 BLOCK_RE = re.compile(r'^(.*?)_(\d+)$')
 # offset between the angle of the specimen (written in the code) and the direction of its coded end, in degrees:
 # MNAK_RECT: same hole orientation as the disc MNAK_HOLE with the same angle (decided on 02/11/2026); on the
 # rectangle the holes lie along the code direction, on the disc perpendicular to it -> coded end at angle - 90 deg
-ANGLE_OFFSET = {'MNAK_RECT_HOLE': -90.0, 'MNAK_RECT_FULL': -90.0}
+ANGLE_OFFSET = {'MNAK_RECT_HOLE': -90.0, 'MNAK_RECT_FULL': -90.0,
+                'N_MINA': -90.0, 'N_MIPU': -90.0}     # new rectangular Nakajima (14/12/2026): same holes as MNAK_RECT
+# types placed at their angle only, never turned by 180 deg: the laser strip W_FULL keeps its 8 mm chamfer top left
+# with the rolling direction up (user, 14/12/2026)
+FIXED = {'W_FULL'}
+# test samples (user, 14/12/2026): UT40 at 0 deg without notch code, mark 1 to 10 cut in place of the code
+TEST_BASE, TEST_PREFIX, N_TESTS = 'X_UT40', 'TEST_UT40_', 10
 
 
 # ============================================================
@@ -75,11 +88,13 @@ class Template:
     """Template of a type: entities (template frame), code position, end of the line after the code."""
 
     def __init__(self, kind, alias, ents, code_origin=None, tail_end_x=None, tail_color=3,
-                 L=0.0, W=0.0, holes=0, depth=nc.DEPTH, source='', aliases=None, angles=None, angle_offset=0.0):
+                 L=0.0, W=0.0, holes=0, depth=nc.DEPTH, source='', aliases=None, angles=None, angle_offset=0.0,
+                 fixed=False):
         self.kind, self.alias, self.ents = kind, alias, ents         # ents: list of (ezdxf entity, colour)
         self.aliases = aliases or [alias]                            # names accepted in the order file
         self.angles = angles or []                                   # angles present in the catalogue (info)
         self.angle_offset = angle_offset                             # direction of the coded end = angle + offset
+        self.fixed = fixed                                           # True: never turned by 180 deg on the sheet
         self.code_origin, self.tail_end_x, self.tail_color = code_origin, tail_end_x, tail_color
         self.L, self.W, self.holes, self.depth, self.source = L, W, holes, depth, source
 
@@ -148,6 +163,42 @@ def build_template(p, alias, kind):
     return T
 
 
+def test_mark_profile(k, x0):
+    """Profile of the mark of test sample k (1 to 10) along the coded end, from x0 (start of the notch code), in the
+    template frame (end at y = 0 here, specimen at y < 0): 1 to 5 triangular notches 1.6 mm wide, 2 mm deep, pitch
+    2.0 mm = test 1 to 5; a square notch 1.8 x 2 mm first (pitch 2.4 mm) adds 5 = test 6 to 9; two squares = test 10
+    (user, 14/12/2026). Returns the points from x0 to the end of the last notch."""
+    pts = [(x0, 0.0)]
+    x = x0
+    for _ in range(2 if k == 10 else 1 if k > 5 else 0):
+        pts += [(x, -2.0), (x + 1.8, -2.0), (x + 1.8, 0.0)]
+        x += 2.4
+        pts.append((x, 0.0))
+    for _ in range(0 if k == 10 else (k - 1) % 5 + 1):
+        pts += [(x + 0.8, -2.0), (x + 1.6, 0.0)]
+        x += 2.0
+        pts.append((x, 0.0))
+    return pts[:-1]                      # ends at the end of the last notch
+
+
+def test_template(T, k):
+    """Test sample k: template T (UT40) + the mark k in place of the notch code + the line to the end of the code
+    zone; a template without code (it is placed like the laser strip, at angle 0)."""
+    from ezdxf.entities import Line
+    ox, oy = T.code_origin
+    prof = [(ox + x - T.code_origin[0], oy + y) for x, y in test_mark_profile(k, T.code_origin[0])]
+    prof.append((T.tail_end_x, oy))
+    ents = [(e, c) for e, c in T.ents]
+    for (a, b) in zip(prof[:-1], prof[1:]):
+        if math.dist(a, b) > 1e-9:
+            c = T.tail_color if (b == prof[-1]) else 5
+            ents.append((Line.new(dxfattribs={'start': (a[0], a[1], 0), 'end': (b[0], b[1], 0), 'color': c}), c))
+    name = 'T_UT40_%02d' % k
+    return Template(TEST_PREFIX + '%02d' % k, name, ents, None, None, 3, L=T.L, W=T.W, holes=0,
+                    source='template %s + mark of test %d (no notch code)' % (T.kind, k),
+                    aliases=[name, 'TEST%d' % k], angles=[0.0])
+
+
 def flatten(e):
     return [(round(v.x, 4), round(v.y, 4)) for v in dpath.make_path(e).flattening(0.01)]
 
@@ -190,7 +241,7 @@ def template_polygon(T, a_digit=None, index=None, closed=False):
 # ============================================================
 # WRITING / READING
 # ============================================================
-FIELDS = ['type', 'alias', 'aliases', 'catalogue_angles', 'angle_offset', 'block', 'has_code', 'code_x0', 'code_y0', 'code_depth', 'tail_end_x', 'tail_color',
+FIELDS = ['type', 'alias', 'aliases', 'catalogue_angles', 'angle_offset', 'fixed', 'block', 'has_code', 'code_x0', 'code_y0', 'code_depth', 'tail_end_x', 'tail_color',
           'L_mm', 'W_mm', 'holes', 'source_piece']
 
 
@@ -208,6 +259,7 @@ def write_templates(out, temps):
             blk.add_foreign_entity(x, copy=False)
         rows.append({'type': T.kind, 'alias': T.alias, 'aliases': ';'.join(T.aliases),
                      'catalogue_angles': ';'.join('%g' % a for a in T.angles), 'angle_offset': '%g' % T.angle_offset,
+                     'fixed': int(T.fixed),
                      'block': 'T__' + T.kind, 'has_code': int(T.has_code),
                      'code_x0': T.code_origin[0] if T.has_code else '', 'code_y0': T.code_origin[1] if T.has_code else '',
                      'code_depth': T.depth if T.has_code else '', 'tail_end_x': T.tail_end_x if T.has_code else '',
@@ -240,7 +292,7 @@ def load_templates(tdir):
                          float(r['code_depth']) if has else nc.DEPTH, r['source_piece'],
                          aliases=(r.get('aliases') or r['alias']).split(';'),
                          angles=[float(a) for a in (r.get('catalogue_angles') or '').split(';') if a],
-                         angle_offset=float(r.get('angle_offset') or 0.0))
+                         angle_offset=float(r.get('angle_offset') or 0.0), fixed=r.get('fixed') == '1')
             out[T.kind] = T
             out[T.kind.upper()] = T
             for a in T.aliases:
@@ -331,8 +383,13 @@ def main():
         T.source = 'block %s of %s' % (model.block, os.path.basename(origin[kind]))
         codes = [nc.read_piece(q) for q in group if q.code]
         T.angles = sorted(set(c['angle_deg'] for c in codes))
+        T.fixed = kind in FIXED
         temps.append((T, group))
-    write_templates(out, [T for T, _ in temps])
+    tests = []
+    for T, _ in temps:
+        if T.kind == TEST_BASE:
+            tests = [test_template(T, k) for k in range(1, N_TESTS + 1)]
+    write_templates(out, [T for T, _ in temps] + tests)
     # read back from disk: the validation is done on the templates as written
     loaded = load_templates(out)
     rows = []
@@ -349,7 +406,16 @@ def main():
         w = csv.DictWriter(f, fieldnames=keys)
         w.writeheader()
         w.writerows(rows)
-    fig_templates([loaded[T.kind] for T, _ in temps], os.path.join(out, 'templates.png'))
+    for t in tests:                          # test samples: closed outline, area = UT40 - marks
+        k = int(t.kind[-2:])
+        base = template_polygon(loaded[TEST_BASE], closed=True)
+        P = template_polygon(loaded[t.kind])
+        cut = (2 if k == 10 else 1 if k > 5 else 0) * 3.6 + (0 if k == 10 else (k - 1) % 5 + 1) * 1.6
+        assert abs(base.area - P.area - cut) < 0.01, (t.kind, base.area - P.area, cut)
+        print('  %-14s %-14s mark %2d: closed outline, %.2f mm2 cut out of UT40 (expected %.2f)'
+              % (t.kind, t.alias, k, base.area - P.area, cut))
+    fig_templates([loaded[T.kind] for T, _ in temps] + [loaded[t.kind] for t in tests[:1] + tests[-1:]],
+                  os.path.join(out, 'templates.png'))
     write_readme(out, lib, name, [loaded[T.kind] for T, _ in temps], rows)
     for T, _ in temps:
         rr = [r for r in rows if r['type'] == T.kind]

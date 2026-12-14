@@ -188,20 +188,10 @@ def coded_end(poly, block):
 
 
 def mark_profile(k):
-    """Local profile of the mark of test sample k (1 to 10) along the coded end, from x = -7 (start of the notch
-    code zone): 1 to 5 triangles 1.6 x 2 mm, pitch 2.0; a square 1.8 x 2 mm first (pitch 2.4) adds 5; 10 = two
-    squares (user, 14/12/2026)."""
-    pts = [(-7.0, 0.0)]
-    x = -7.0
-    for _ in range(2 if k == 10 else 1 if k > 5 else 0):
-        pts += [(x, -2.0), (x + 1.8, -2.0), (x + 1.8, 0.0)]
-        x += 2.4
-        pts.append((x, 0.0))
-    for _ in range(0 if k == 10 else (k - 1) % 5 + 1):
-        pts += [(x + 0.8, -2.0), (x + 1.6, 0.0)]
-        x += 2.0
-        pts.append((x, 0.0))
-    return pts
+    """Local profile of the mark of test sample k (1 to 10) along the coded end: the marks start where the notch code
+    starts (x = -6 mm, as in make_plan.py: make_templates.test_mark_profile)."""
+    from make_templates import test_mark_profile
+    return test_mark_profile(k, -6.0)
 
 
 def add_test_mark(block, k):
@@ -216,9 +206,7 @@ def add_test_mark(block, k):
         if all(abs(y) < 0.01 for _, y in loc):
             xa, xb = sorted(x for x, _ in loc)
             assert xa < -6.99 and xb > 5.0, 'end line of the coded head not as expected'
-            prof = mark_profile(k)
-            prof = prof[:-1] + [(xb, 0.0)] if abs(prof[-1][1]) < 1e-9 else prof + [(xb, 0.0)]
-            prof[0] = (xa, 0.0)
+            prof = [(xa, 0.0)] + mark_profile(k) + [(xb, 0.0)]
             attribs = {'layer': e.dxf.layer, 'color': e.dxf.get('color', 256)}
             for p, q in zip(prof[:-1], prof[1:]):
                 if math.dist(p, q) > 1e-6:

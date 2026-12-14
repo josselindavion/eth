@@ -1,16 +1,24 @@
 # Module SLOW78: campaign A, slow rate, waterjet, sheets of 600 (RD) x 500 (TD) mm.
-# Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026): 78 specimens + 4 LASER.
+# Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026; new geometries, Qualicut
+# clamping, test samples and calibration part of 14/12/2026): 78 specimens + 4 W_FULL + 0 test samples
+# + 1 WJ_CAL per sheet.
 # Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear: 1-2, 4-5, 7-8).
 # Run from the repository root:
 #   py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/modules/MOD_SLOW78_600x500mm_WATERJET.yaml
 
 name: MOD_SLOW78_600x500mm_WATERJET
-templates: catalogue/CTLG_261102              # templates without code: lab catalogue (+ MNAK_RECT)
+templates: catalogue/CTLG_261214T           # new geometries (key, 14/12/2026), Mikrostegs
 
 # ---------- Sheet on the waterjet machine; all lengths in mm; see preview.png ----------
 sheet: 600x500         # complete sheet, RD x TD: rolling direction first (required)
-clamping: {left: 60, bottom: 60}   # full L clamping, 60 mm wide on the left and bottom edges (user,
-                                   #   12/11/2026: there is room on this module)
+clamps:                # clamping zones of the waterjet (Qualicut, marks on INT66_1_SHEET_1_v20261113,
+                       #   18/11/2026): band 20 x 100 mm in the bottom-left corner along the left edge,
+                       #   two zones 50 x 50 mm on the bottom edge (x 100-150 and 400-450 mm)
+                       #   at = centre of the zone from the bottom-left corner along that edge;
+                       #   width = along the edge, depth = into the sheet
+  - {side: left,   at: 50,  width: 100, depth: 20}
+  - {side: bottom, at: 125, width: 50,  depth: 50}
+  - {side: bottom, at: 425, width: 50,  depth: 50}
 clamp_margin: 5        # minimum distance between a specimen and a clamp (room for the waterjet nozzle)
 edge_margin: 15        # minimum distance to the edges of the sheet (also between the clamps)
 placement_margin: 5    # 5 mm more between the really usable area and the area used for the specimens
@@ -54,13 +62,13 @@ specimens:
   - {type: NT06,            angle: 0,   count: 3, first_index: 1}
   - {type: NT06,            angle: 45,  count: 3, first_index: 1}
   - {type: NT06,            angle: 90,  count: 3, first_index: 1}
-  - {type: CHD48,           angle: 0,   count: 3, first_index: 1}
-  - {type: CHD48,           angle: 45,  count: 3, first_index: 1}
-  - {type: CHD48,           angle: 90,  count: 3, first_index: 1}
-  - {type: MNAK_RECT_FULL,  angle: 0,   count: 3, first_index: 1}
-  - {type: MNAK_RECT_HOLE,  angle: 0,   count: 3, first_index: 1}
-  - {type: MNAK_RECT_HOLE,  angle: 45,  count: 3, first_index: 1}
-  - {type: MNAK_RECT_HOLE,  angle: 90,  count: 3, first_index: 1}
+  - {type: CH05,            angle: 0,   count: 3, first_index: 1}
+  - {type: CH05,            angle: 45,  count: 3, first_index: 1}
+  - {type: CH05,            angle: 90,  count: 3, first_index: 1}
+  - {type: N_MIPU,          angle: 0,   count: 3, first_index: 1}
+  - {type: N_MINA,          angle: 0,   count: 3, first_index: 1}
+  - {type: N_MINA,          angle: 45,  count: 3, first_index: 1}
+  - {type: N_MINA,          angle: 90,  count: 3, first_index: 1}
   - {type: SHLD,            angle: 0,   count: 2, first_index: 1}
   - {type: SHLD,            angle: 45,  count: 2, first_index: 1}
   - {type: SHLD,            angle: 90,  count: 2, first_index: 1}
@@ -70,5 +78,7 @@ specimens:
   - {type: SHHD,            angle: 0,   count: 2, first_index: 1}
   - {type: SHHD,            angle: 45,  count: 2, first_index: 1}
   - {type: SHHD,            angle: 90,  count: 2, first_index: 1}
-  # speckle contrast strips (no code)
-  - {type: LASER,           angle: 0,   count: 4}
+  # laser engraving strips W_FULL (no code; top-left chamfer 8 mm, kept top left)
+  - {type: W_FULL,          angle: 0,   count: 4}
+per_sheet:              # on every sheet, in the room left by the placement (user, 14/12/2026)
+  - {type: WJ_CAL,          angle: 0,   count: 1}    # waterjet calibration part (Qualicut)

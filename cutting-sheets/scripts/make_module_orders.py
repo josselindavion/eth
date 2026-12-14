@@ -23,6 +23,19 @@ Modules (specimens; shear 2 repeats, the others 3):
                (medium 4-6, high 7-9: on the same sheet); 7 clamps 50 x 40: 2 on each short side (left and right,
                at 300 and 600) and 3 on the long bottom side (at 285, 570, 855)
 Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear: 1-2, 4-5, 7-8).
+
+Changes of 14/12/2026 (user), small sheets 600 x 500 only (A_LARGE, cut on RA980, RA1200 and 2022_05_04_G, is not
+redone: its order is not written again):
+    - new geometries of the key (templates CTLG_261214T: build_catalogue_261214.py + make_templates.py), with the
+      Mikrostegs and lead-ins of the workshop sample; names of the key: CH05 (was CHD48), N_MINA (MNAK_RECT_HOLE),
+      N_MIPU (MNAK_RECT_FULL), W_FULL (LASER, top-left corner chamfer 8 mm);
+    - clamping zones of the waterjet of Qualicut (their marks on INT66_1_SHEET_1_v20261113, 18/11/2026): a band of
+      20 x 100 mm in the bottom-left corner along the left edge and two zones of 50 x 50 mm on the bottom edge
+      (x 100-150 and 400-450 mm);
+    - 10 test samples per material (UT40, 0 deg, mark 1 to 10 instead of the code), spread over its sheets:
+      MEDIUM66 tests 1-5, HIGH66 tests 6-10 (DP980, S235JR, AW5754-H22, S355MC); SLOW78T = SLOW78 + tests 1-10
+      (AAG111; DP980 keeps SLOW78 without tests: it has its 10 tests on MEDIUM66 + HIGH66); MH18 tests 1-10 (DC01);
+    - 1 waterjet calibration part WJ_CAL per sheet (order field per_sheet).
 """
 import os
 import re
@@ -41,9 +54,9 @@ FIRST = {'slow': 1, 'medium': 4, 'high': 7}
 def part(rate, shear, angles7=ALL7, angles3=A3):
     """[(rate, type, angle, count)] of one strain rate (UT40 at every rate since 12/11/2026)."""
     out = [(rate, 'UT40', a, 3) for a in angles7]
-    out += [(rate, t, a, 3) for t in ('NT20', 'NT06', 'CHD48') for a in angles3]
+    out += [(rate, t, a, 3) for t in ('NT20', 'NT06', 'CH05') for a in angles3]
     if rate == 'slow':
-        out += [(rate, 'MNAK_RECT_FULL', 0, 3)] + [(rate, 'MNAK_RECT_HOLE', a, 3) for a in A3]
+        out += [(rate, 'N_MIPU', 0, 3)] + [(rate, 'N_MINA', a, 3) for a in A3]
     out += [(rate, g, a, 2) for g, a in shear]
     return out
 
@@ -60,27 +73,40 @@ CLAMPS = {   # clamping block of each module: (YAML text, edge_margin)
             "                       #   at = centre of the clamp, in mm from the bottom-left corner along that edge;\n"
             "                       #   width = along the edge, depth = into the sheet (40 = depth of the L)\n"
             + single(L4, 50), 5),
+    'QC': ("clamps:                # clamping zones of the waterjet (Qualicut, marks on INT66_1_SHEET_1_v20261113,\n"
+           "                       #   18/11/2026): band 20 x 100 mm in the bottom-left corner along the left edge,\n"
+           "                       #   two zones 50 x 50 mm on the bottom edge (x 100-150 and 400-450 mm)\n"
+           "                       #   at = centre of the zone from the bottom-left corner along that edge;\n"
+           "                       #   width = along the edge, depth = into the sheet\n"
+           "  - {side: left,   at: 50,  width: 100, depth: 20}\n"
+           "  - {side: bottom, at: 125, width: 50,  depth: 50}\n"
+           "  - {side: bottom, at: 425, width: 50,  depth: 50}\n", 5),
     'LARGE': ("clamps:                # 7 single clamps 50 x 40 (user, 12/11/2026): 2 on each short side (left, right),\n"
               "                       #   spread at 300 and 600 mm; 3 on the long bottom side, spread at 285, 570, 855 mm\n"
               + single([('left', 300), ('left', 600), ('right', 300), ('right', 600), ('bottom', 285),
                         ('bottom', 570), ('bottom', 855)], 50), 5),
 }
 
-# name: (title, rows, LASER, expected number of coded specimens, sheet, clamping)
+# name: (title, rows, LASER, expected number of coded specimens, sheet, clamping, edge margin, test samples)
 MODULES = {
-    'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'L60'),
-    'MEDIUM66': ('campaign A, medium rate', part('medium', SH_ALL), 0, 66, '600x500', 'C50'),
-    'HIGH66': ('campaign A, high rate', part('high', SH_ALL), 0, 66, '600x500', 'C50'),
+    'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15, ()),
+    'SLOW78T': ('campaign A, slow rate, with the 10 test samples', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15,
+                tuple(range(1, 11))),
+    'MEDIUM66': ('campaign A, medium rate', part('medium', SH_ALL), 0, 66, '600x500', 'QC', 5, (1, 2, 3, 4, 5)),
+    'HIGH66': ('campaign A, high rate', part('high', SH_ALL), 0, 66, '600x500', 'QC', 5, (6, 7, 8, 9, 10)),
     'MH18': ('campaign C, medium + high on one sheet',
-             part('medium', SH_C_FAST, (0,), (0,)) + part('high', SH_C_FAST, (0,), (0,)), 0, 36, '600x500', 'L60'),
+             part('medium', SH_C_FAST, (0,), (0,)) + part('high', SH_C_FAST, (0,), (0,)), 0, 36, '600x500', 'QC', 15,
+             tuple(range(1, 11))),
 }
+TEMPLATES = 'catalogue/CTLG_261214T'
+DENSE = ('MEDIUM66', 'HIGH66')          # full sheets (14/12/2026: 72 pieces on 600 x 500)    # new geometries (14/12/2026)
 # large sheets (user, 12/11/2026): the whole campaign A on one plan of 900 (RD) x 1140 (TD) mm, which fits on the
 # three large sheets (900 x 1200, 913 x 1146, 916 x 1267)
 LARGE = {'A_LARGE': ('campaign A on one large sheet (= SLOW78 + MEDIUM66 + HIGH66)',
                      part('slow', SH_ALL) + part('medium', SH_ALL) + part('high', SH_ALL), 4, 210, '900x1140', 'LARGE')}
 
 
-def write(name, title, rows, n_laser, expected, sheet, clamping):
+def write(name, title, rows, n_laser, expected, sheet, clamping, edge=None, tests=()):
     n = sum(r[3] for r in rows)
     assert n == expected, (name, n, expected)
     base = open(BASE, encoding='utf-8').read()
@@ -88,14 +114,19 @@ def write(name, title, rows, n_laser, expected, sheet, clamping):
     order = 'MOD_%s_%smm_WATERJET' % (name, sheet)
     rd, td = (int(v) for v in sheet.split('x'))
     head = ("# Module %s: %s, waterjet, sheets of %d (RD) x %d (TD) mm.\n"
-            "# Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026): %d specimens + %d LASER.\n"
+            "# Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026; new geometries, Qualicut\n"
+            "# clamping, test samples and calibration part of 14/12/2026): %d specimens + %d W_FULL + %d test samples\n"
+            "# + 1 WJ_CAL per sheet.\n"
             "# Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear: 1-2, 4-5, 7-8).\n"
             "# Run from the repository root:\n"
             "#   py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/modules/%s.yaml\n\nname: %s\n"
-            % (name, title, rd, td, n, n_laser, order, order))
+            % (name, title, rd, td, n, n_laser, len(tests), order, order))
     body = base[i0:i1].replace("spread_tries: 3        # 3 here: seed 1, 2, 3 tried (seed 2 left 1 pair on 10/11)",
                                "spread_tries: 3        # 3 placements tried: seed 1, 2, 3")
-    block, edge = CLAMPS[clamping]
+    block, edge0 = CLAMPS[clamping]
+    edge = edge0 if edge is None else edge
+    body = re.sub(r'templates: .*?\n', 'templates: %s           # new geometries (key, 14/12/2026), Mikrostegs\n'
+                  % TEMPLATES, body, count=1)
     body = re.sub(r'clamps:.*?\n(?=clamp_margin:)', lambda m: block, body, flags=re.S)
     body = re.sub(r'edge_margin: 5 ', 'edge_margin: %-2d' % edge, body)
     body = re.sub(r'# -> effective area.*?\n(?=\n)', '# -> effective area: see preview.png (zones of the sheet)\n', body,
@@ -105,6 +136,9 @@ def write(name, title, rows, n_laser, expected, sheet, clamping):
         assert body.count(a) == 1
         body = body.replace(a, 'sheet: %-15s# complete sheet, RD x TD: rolling direction first (required)' % sheet)
         body = body.replace('time: 10               #', 'time: 30               #')
+    if name in DENSE:                     # 66 + 5 tests + 1 WJ_CAL on one sheet: more time to empty the 2nd sheet
+        body = body.replace('fill_tries: 8          #', 'fill_tries: 12         #')
+        body = body.replace('fill_time: 10          #', 'fill_time: 30          #')
     lines = ['specimens:']
     for rate in ('slow', 'medium', 'high'):
         rr = [r for r in rows if r[0] == rate]
@@ -114,8 +148,14 @@ def write(name, title, rows, n_laser, expected, sheet, clamping):
             lines.append('  - {type: %-16s angle: %-4s count: %d, first_index: %d}' % (t + ',', '%d,' % a, c,
                                                                                        FIRST[rate]))
     if n_laser:
-        lines.append('  # speckle contrast strips (no code)')
-        lines.append('  - {type: LASER,           angle: 0,   count: %d}' % n_laser)
+        lines.append('  # laser engraving strips W_FULL (no code; top-left chamfer 8 mm, kept top left)')
+        lines.append('  - {type: W_FULL,          angle: 0,   count: %d}' % n_laser)
+    if tests:
+        lines.append('  # test samples: UT40 at 0 deg, no notch code, mark 1 to 10 (user, 14/12/2026)')
+        for k in tests:
+            lines.append('  - {type: T_UT40_%02d,       angle: 0,   count: 1}' % k)
+    lines.append('per_sheet:              # on every sheet, in the room left by the placement (user, 14/12/2026)')
+    lines.append('  - {type: WJ_CAL,          angle: 0,   count: 1}    # waterjet calibration part (Qualicut)')
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, order + '.yaml')
     with open(path, 'w', encoding='utf-8') as f:
@@ -124,5 +164,5 @@ def write(name, title, rows, n_laser, expected, sheet, clamping):
 
 
 if __name__ == '__main__':
-    for k, v in list(MODULES.items()) + list(LARGE.items()):
+    for k, v in MODULES.items():          # A_LARGE (large sheets) is not redone (user, 14/12/2026)
         write(k, *v)

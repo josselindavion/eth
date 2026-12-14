@@ -1,0 +1,24 @@
+type,alias,aliases,catalogue_angles,angle_offset,fixed,block,has_code,code_x0,code_y0,code_depth,tail_end_x,tail_color,L_mm,W_mm,holes,source_piece
+N_MINA,N_MINA,N_MINA;MNAK_RECT_HOLE;MNAK_RECT,0;45;90,-90,0,T__N_MINA,1,-6.0,40.0,3.0,12.5,3,80.0,54.0,2,block N_MINA_00 of specimen_templates_261214_barcoded.dxf
+N_MIPU,N_MIPU,N_MIPU;MNAK_RECT_FULL,0,-90,0,T__N_MIPU,1,-6.0,40.0,3.0,12.5,3,80.0,54.0,0,block N_MIPU_00 of specimen_templates_261214_barcoded.dxf
+WJ_CAL,WJ_CAL,WJ_CAL,,0,0,T__WJ_CAL,0,,,,,,25.0,20.0,1,block WJ_CAL_00 of specimen_templates_261214_barcoded.dxf
+W_FULL,W_FULL,W_FULL;LASER;TENS_FULL;STRIP,,0,1,T__W_FULL,0,,,,,,140.0,30.0,0,block W_FULL_00 of specimen_templates_261214_barcoded.dxf
+X_CH05,CH05,CH05;CHD48;CHCH;CH,0;45;90,0,0,T__X_CH05,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,1,block X_CH05_00 of specimen_templates_261214_barcoded.dxf
+X_NT06,NT06,NT06;NT6.67,0;45;90,0,0,T__X_NT06,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,block X_NT06_00 of specimen_templates_261214_barcoded.dxf
+X_NT20,NT20,NT20,0;45;90,0,0,T__X_NT20,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,block X_NT20_00 of specimen_templates_261214_barcoded.dxf
+X_SHHD,SHHD,SHHD,0;45;90;135,0,0,T__X_SHHD,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_SHHD_00 of specimen_templates_261214_barcoded.dxf
+X_SHLD,SHLD,SHLD,0;45;90;135,0,0,T__X_SHLD,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_SHLD_00 of specimen_templates_261214_barcoded.dxf
+X_SHMD,SHMD,SHMD,0;45;90;135,0,0,T__X_SHMD,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_SHMD_00 of specimen_templates_261214_barcoded.dxf
+X_UT100,UT100,UT100,0;15;30;45;60;75;90,0,0,T__X_UT100,1,-6.0,83.055,3.0,9.5,3,166.11,30.0,0,block X_UT100_00 of specimen_templates_261214_barcoded.dxf
+X_UT15,UT15,UT15;UT19;UTST,0;15;30;45;60;75;90,0,0,T__X_UT15,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_UT15_00 of specimen_templates_261214_barcoded.dxf
+X_UT40,UT40,UT40;UTUT;UT,0;15;30;45;60;75;90,0,0,T__X_UT40,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,block X_UT40_00 of specimen_templates_261214_barcoded.dxf
+TEST_UT40_01,T_UT40_01,T_UT40_01;TEST1,0,0,0,T__TEST_UT40_01,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 1 (no notch code)
+TEST_UT40_02,T_UT40_02,T_UT40_02;TEST2,0,0,0,T__TEST_UT40_02,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 2 (no notch code)
+TEST_UT40_03,T_UT40_03,T_UT40_03;TEST3,0,0,0,T__TEST_UT40_03,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 3 (no notch code)
+TEST_UT40_04,T_UT40_04,T_UT40_04;TEST4,0,0,0,T__TEST_UT40_04,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 4 (no notch code)
+TEST_UT40_05,T_UT40_05,T_UT40_05;TEST5,0,0,0,T__TEST_UT40_05,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 5 (no notch code)
+TEST_UT40_06,T_UT40_06,T_UT40_06;TEST6,0,0,0,T__TEST_UT40_06,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 6 (no notch code)
+TEST_UT40_07,T_UT40_07,T_UT40_07;TEST7,0,0,0,T__TEST_UT40_07,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 7 (no notch code)
+TEST_UT40_08,T_UT40_08,T_UT40_08;TEST8,0,0,0,T__TEST_UT40_08,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 8 (no notch code)
+TEST_UT40_09,T_UT40_09,T_UT40_09;TEST9,0,0,0,T__TEST_UT40_09,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 9 (no notch code)
+TEST_UT40_10,T_UT40_10,T_UT40_10;TEST10,0,0,0,T__TEST_UT40_10,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 10 (no notch code)
