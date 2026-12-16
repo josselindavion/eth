@@ -445,7 +445,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461391.442974537
+2461391.4541550926
   9
 $TDUCREATE
  40
@@ -453,7 +453,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461391.442974537
+2461391.4541550926
   9
 $TDUUPDATE
  40
@@ -885,11 +885,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{0C33C4C6-FCD0-4B00-AB45-3B422CC04C46}
+{3939C8A2-DE07-4830-A502-DE1B0FDAD0DB}
   9
 $VERSIONGUID
   2
-{BC5E48DA-07D4-4A14-B0D8-BF4913D908AC}
+{DC3BCDA1-97C5-47B7-810D-1353A480C5FB}
   9
 $EXTNAMES
 290
@@ -5315,7 +5315,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-UT15__000deg__i7
+UT19__000deg__i7
 340
 0
   0
@@ -5329,7 +5329,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-UT15__000deg__i8
+UT19__000deg__i8
 340
 0
   0
@@ -5343,7 +5343,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-UT15__045deg__i7
+UT19__045deg__i7
 340
 0
   0
@@ -5357,7 +5357,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-UT15__045deg__i8
+UT19__045deg__i8
 340
 0
   0
@@ -5371,7 +5371,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-UT15__090deg__i7
+UT19__090deg__i7
 340
 0
   0
@@ -5385,7 +5385,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-UT15__090deg__i8
+UT19__090deg__i8
 340
 0
   0
@@ -151947,7 +151947,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-UT15__000deg__i7
+UT19__000deg__i7
  70
 0
  10
@@ -151957,7 +151957,7 @@ UT15__000deg__i7
  30
 0.0
   3
-UT15__000deg__i7
+UT19__000deg__i7
   1
 
   0
@@ -155311,7 +155311,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-UT15__000deg__i8
+UT19__000deg__i8
  70
 0
  10
@@ -155321,7 +155321,7 @@ UT15__000deg__i8
  30
 0.0
   3
-UT15__000deg__i8
+UT19__000deg__i8
   1
 
   0
@@ -158675,7 +158675,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-UT15__045deg__i7
+UT19__045deg__i7
  70
 0
  10
@@ -158685,7 +158685,7 @@ UT15__045deg__i7
  30
 0.0
   3
-UT15__045deg__i7
+UT19__045deg__i7
   1
 
   0
@@ -162039,7 +162039,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-UT15__045deg__i8
+UT19__045deg__i8
  70
 0
  10
@@ -162049,7 +162049,7 @@ UT15__045deg__i8
  30
 0.0
   3
-UT15__045deg__i8
+UT19__045deg__i8
   1
 
   0
@@ -165403,7 +165403,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-UT15__090deg__i7
+UT19__090deg__i7
  70
 0
  10
@@ -165413,7 +165413,7 @@ UT15__090deg__i7
  30
 0.0
   3
-UT15__090deg__i7
+UT19__090deg__i7
   1
 
   0
@@ -168767,7 +168767,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-UT15__090deg__i8
+UT19__090deg__i8
  70
 0
  10
@@ -168777,7 +168777,7 @@ UT15__090deg__i8
  30
 0.0
   3
-UT15__090deg__i8
+UT19__090deg__i8
   1
 
   0
@@ -242881,7 +242881,7 @@ AcDbEntity
 100
 AcDbBlockReference
   2
-UT15__000deg__i7
+UT19__000deg__i7
  10
 313.2984619140625
  20
@@ -243575,7 +243575,7 @@ AcDbEntity
 100
 AcDbBlockReference
   2
-UT15__000deg__i8
+UT19__000deg__i8
  10
 474.946533203125
  20
@@ -243683,7 +243683,7 @@ AcDbEntity
 100
 AcDbBlockReference
   2
-UT15__045deg__i7
+UT19__045deg__i7
  10
 426.74993896484375
  20
@@ -243705,7 +243705,7 @@ AcDbEntity
 100
 AcDbBlockReference
   2
-UT15__090deg__i7
+UT19__090deg__i7
  10
 207.85739135742188
  20
@@ -243771,7 +243771,7 @@ AcDbEntity
 100
 AcDbBlockReference
   2
-UT15__045deg__i8
+UT19__045deg__i8
  10
 324.97056579589844
  20
@@ -244167,7 +244167,7 @@ AcDbEntity
 100
 AcDbBlockReference
   2
-UT15__090deg__i8
+UT19__090deg__i8
  10
 219.87713623046875
  20
@@ -245323,7 +245323,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-16T09:37:53.877656+00:00
+1.4.5 @ 2026-12-16T09:53:59.368319+00:00
   0
 VISUALSTYLE
   5
@@ -246035,7 +246035,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-16T09:37:53.977678+00:00
+1.4.5 @ 2026-12-16T09:53:59.472789+00:00
   0
 ENDSEC
   0

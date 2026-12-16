@@ -65,7 +65,7 @@ CATALOGUE_ALIASES = {
     # the old names stay accepted in an order file
     'X_UT40': ['UT40', 'UTUT', 'UT'], 'X_NT20': ['NT20'], 'X_NT06': ['NT06', 'NT6.67'],
     'X_CH05': ['CH05', 'CHD48', 'CHCH', 'CH'], 'X_UT100': ['UT100'],
-    'X_UT15': ['UT15', 'UT19', 'UTST'], 'X_SHLD': ['SHLD'], 'X_SHMD': ['SHMD'], 'X_SHHD': ['SHHD'],
+    'X_UT15': ['UT19', 'UT15', 'UTST'], 'X_SHLD': ['SHLD'], 'X_SHMD': ['SHMD'], 'X_SHHD': ['SHHD'],
     'N_MINA': ['N_MINA', 'MNAK_RECT_HOLE', 'MNAK_RECT'], 'N_MIPU': ['N_MIPU', 'MNAK_RECT_FULL'],
     'W_FULL': ['W_FULL', 'LASER', 'TENS_FULL', 'STRIP'], 'WJ_CAL': ['WJ_CAL']}
 BLOCK_RE = re.compile(r'^(.*?)_(\d+)$')

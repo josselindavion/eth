@@ -10,7 +10,7 @@ X_SHHD,SHHD,SHHD,0;45;90;135,0,0,T__X_SHHD,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,
 X_SHLD,SHLD,SHLD,0;45;90;135,0,0,T__X_SHLD,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_SHLD_00 of specimen_templates_261214_barcoded.dxf
 X_SHMD,SHMD,SHMD,0;45;90;135,0,0,T__X_SHMD,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_SHMD_00 of specimen_templates_261214_barcoded.dxf
 X_UT100,UT100,UT100,0;15;30;45;60;75;90,0,0,T__X_UT100,1,-6.0,83.055,3.0,9.5,3,166.11,30.0,0,block X_UT100_00 of specimen_templates_261214_barcoded.dxf
-X_UT15,UT15,UT15;UT19;UTST,0;15;30;45;60;75;90,0,0,T__X_UT15,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_UT15_00 of specimen_templates_261214_barcoded.dxf
+X_UT15,UT19,UT19;UT15;UTST,0;15;30;45;60;75;90,0,0,T__X_UT15,1,-6.0,40.344,3.0,9.5,3,80.69,30.0,0,block X_UT15_00 of specimen_templates_261214_barcoded.dxf
 X_UT40,UT40,UT40;UTUT;UT,0;15;30;45;60;75;90,0,0,T__X_UT40,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,block X_UT40_00 of specimen_templates_261214_barcoded.dxf
 TEST_UT40_01,T_UT40_01,T_UT40_01;TEST1,0,0,0,T__TEST_UT40_01,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 1 (no notch code)
 TEST_UT40_02,T_UT40_02,T_UT40_02;TEST2,0,0,0,T__TEST_UT40_02,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 2 (no notch code)

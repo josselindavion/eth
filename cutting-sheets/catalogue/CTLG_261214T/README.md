@@ -17,7 +17,7 @@ One template per specimen type, **without notch code**. The code (angle + index)
 | X_SHLD | `SHLD` | 80.7 × 30.0 | 0 | 0°, 45°, 90°, 135° | (-6.000, 40.344) |
 | X_SHMD | `SHMD` | 80.7 × 30.0 | 0 | 0°, 45°, 90°, 135° | (-6.000, 40.344) |
 | X_UT100 | `UT100` | 166.1 × 30.0 | 0 | 0°, 15°, 30°, 45°, 60°, 75°, 90° | (-6.000, 83.055) |
-| X_UT15 | `UT15`, `UT19`, `UTST` | 80.7 × 30.0 | 0 | 0°, 15°, 30°, 45°, 60°, 75°, 90° | (-6.000, 40.344) |
+| X_UT15 | `UT19`, `UT15`, `UTST` | 80.7 × 30.0 | 0 | 0°, 15°, 30°, 45°, 60°, 75°, 90° | (-6.000, 40.344) |
 | X_UT40 | `UT40`, `UTUT`, `UT` | 105.7 × 30.0 | 0 | 0°, 15°, 30°, 45°, 60°, 75°, 90° | (-6.000, 52.844) |
 
 Template frame: centre of the minimum bounding rectangle at the origin, code towards +Y. The angle of a specimen is the direction of its code end, measured from the rolling direction (+Y), counter-clockwise, minus the angle offset of the type (MNAK_RECT: −90°). For discs with two holes, the holes are perpendicular to the code direction (angle 90° = holes along the rolling direction); MNAK_RECT has the same hole orientation as the disc of the same angle.
