@@ -90,11 +90,11 @@ with open(os.path.join(OUT, 'README.txt'), 'w', encoding='utf-8') as f:
             '                  and a PDF with the same name (drawing of the sheet: RD, qualities, dimensions)\n'
             '                  name: ETH_<RD>x<TD>mm_<NAME>_<sheets of the module>_SHEET_<sheet>_<version>\n'
             '                  NAME: SLOW78 = slow, INT66 = intermediate (medium) rate, FAST66 = high rate,\n'
-            '                  INTFAST36 = intermediate + fast of campaign C, SLOW78T = SLOW78 + the 10 test samples\n'
-            '                  of the material\n'
+            '                  INTFAST36 = intermediate + fast of campaign C\n'
             'Every template: new geometries with their Mikrostegs and lead-ins (sample Muster_Anschnitt), 5 mm\n'
             'between the pieces and in front of every lead-in, the clamping zones of Qualicut kept free, 1 waterjet\n'
-            'calibration part (WJ_CAL); 10 test samples T_UT40 per material (UT40 at 0 deg, mark 1-10, no code).\n\n'
+            'calibration part (WJ_CAL). Dummies on INT66 and INTFAST36: UT40 0 deg, code orientation 0 index 0, foot\n'
+            'notch beside the Mikrosteg: left = DUMMY_10 (slow), right = DUMMY_11 (int), both = DUMMY_12 (fast).\n\n'
             'Sizes RD x TD in mm (RD = rolling direction, first value). Lay every template with its RD along the RD of\n'
             'the sheet, in the bottom-left corner of the sheet.\n\n')
     for fn, tid, rd, td, n in names:

@@ -1,7 +1,7 @@
 # Module INTFAST36: campaign C, intermediate + fast on one sheet, waterjet, sheets of 600 (RD) x 500 (TD) mm.
 # Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026; new geometries, Qualicut
-# clamping, test samples and calibration part of 14/12/2026): 36 specimens + 0 W_FULL + 10 test samples
-# + 1 WJ_CAL per sheet.
+# clamping, test samples and calibration part of 14/12/2026): 36 specimens + 0 W_FULL + 3 added
+# + 1 WJ_CAL per sheet (additions of 16/12/2026: UT100 slow, UT19 fast, dummies).
 # Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear: 1-2, 4-5, 7-8).
 # Run from the repository root:
 #   py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/modules/MOD_INTFAST36_600x500mm_WATERJET.yaml
@@ -64,16 +64,9 @@ specimens:
   - {type: SHLD,            angle: 0,   count: 2, first_index: 7}
   - {type: SHMD,            angle: 0,   count: 2, first_index: 7}
   - {type: SHHD,            angle: 0,   count: 2, first_index: 7}
-  # test samples: UT40 at 0 deg, no notch code, mark 1 to 10 (user, 14/12/2026)
-  - {type: T_UT40_01,       angle: 0,   count: 1}
-  - {type: T_UT40_02,       angle: 0,   count: 1}
-  - {type: T_UT40_03,       angle: 0,   count: 1}
-  - {type: T_UT40_04,       angle: 0,   count: 1}
-  - {type: T_UT40_05,       angle: 0,   count: 1}
-  - {type: T_UT40_06,       angle: 0,   count: 1}
-  - {type: T_UT40_07,       angle: 0,   count: 1}
-  - {type: T_UT40_08,       angle: 0,   count: 1}
-  - {type: T_UT40_09,       angle: 0,   count: 1}
-  - {type: T_UT40_10,       angle: 0,   count: 1}
+  # dummies (user, 16/12/2026): UT40 at 0 deg, real code orientation 0 index 0, foot notch beside the Mikrosteg: left = 10 slow, right = 11 int, both = 12 fast
+  - {type: DUMMY_10,        angle: 0,   count: 1, first_index: 0}
+  - {type: DUMMY_11,        angle: 0,   count: 1, first_index: 0}
+  - {type: DUMMY_12,        angle: 0,   count: 1, first_index: 0}
 per_sheet:              # on every sheet, in the room left by the placement (user, 14/12/2026)
   - {type: WJ_CAL,          angle: 0,   count: 1}    # waterjet calibration part (Qualicut)

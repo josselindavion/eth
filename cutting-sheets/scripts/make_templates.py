@@ -79,6 +79,11 @@ ANGLE_OFFSET = {'MNAK_RECT_HOLE': -90.0, 'MNAK_RECT_FULL': -90.0,
 FIXED = {'W_FULL'}
 # test samples (user, 14/12/2026): UT40 at 0 deg without notch code, mark 1 to 10 cut in place of the code
 TEST_BASE, TEST_PREFIX, N_TESTS = 'X_UT40', 'TEST_UT40_', 10
+# dummies (user, 16/12/2026; replace the test samples): UT40 at 0 deg with a real notch code (orientation 0, index 0:
+# index 0 is never used by a real specimen) + notches at the foot (end without code) beside the Mikrosteg:
+# left = index 10 (slow), right = 11 (intermediate), left + right = 12 (fast). Index of the dummy = 0 + foot index.
+DUMMIES = {10: (-1,), 11: (1,), 12: (-1, 1)}
+FOOT_NOTCH = (4.0, 1.0, 3.0)               # mm: centre from the centre of the Mikrosteg, width, depth
 
 
 # ============================================================
@@ -197,6 +202,42 @@ def test_template(T, k):
     return Template(TEST_PREFIX + '%02d' % k, name, ents, None, None, 3, L=T.L, W=T.W, holes=0,
                     source='template %s + mark of test %d (no notch code)' % (T.kind, k),
                     aliases=[name, 'TEST%d' % k], angles=[0.0])
+
+
+def dummy_template(T, k):
+    """Dummy k (10, 11, 12): template T (UT40) with its notch code + the foot notches of DUMMIES[k] cut in the straight
+    lines of the foot on each side of the end recess (rectangles FOOT_NOTCH, colour 4: colour 5 is read as the notch code)."""
+    from ezdxf.entities import Line
+    P = template_polygon(T, closed=True)
+    yb = P.bounds[1]
+    c, w, d = FOOT_NOTCH
+    ents = []
+    cut = {s: (s * c - w / 2, s * c + w / 2) for s in DUMMIES[k]}
+    mk = lambda a, b, col: (Line.new(dxfattribs={'start': (a[0], a[1], 0), 'end': (b[0], b[1], 0), 'color': col}),
+                            col)                                                         # noqa: E731
+    done = set()
+    for e, col in T.ents:
+        if e.dxftype() == 'LINE' and abs(e.dxf.start.y - yb) < 1e-6 and abs(e.dxf.end.y - yb) < 1e-6:
+            x0, x1 = sorted((e.dxf.start.x, e.dxf.end.x))
+            hit = [s for s, (a, b) in cut.items() if x0 < a and b < x1]
+            if hit:
+                xs = [x0]
+                for s in hit:
+                    xs += list(cut[s])
+                    done.add(s)
+                xs.append(x1)
+                for i in range(0, len(xs), 2):
+                    ents.append(mk((xs[i], yb), (xs[i + 1], yb), col))
+                for s in hit:
+                    a, b = cut[s]
+                    ents += [mk((a, yb), (a, yb + d), 4), mk((a, yb + d), (b, yb + d), 4), mk((b, yb + d), (b, yb), 4)]
+                continue
+        ents.append((e, col))
+    assert done == set(DUMMIES[k]), 'foot of %s: straight line not found for the notches' % T.kind
+    name = 'DUMMY_%d' % k
+    return Template('%s_D%d' % (T.kind, k), name, ents, T.code_origin, T.tail_end_x, T.tail_color, L=T.L, W=T.W,
+                    holes=0, depth=T.depth, source='template %s + foot notches of dummy %d' % (T.kind, k),
+                    aliases=[name, 'D%d' % k], angles=[0.0])
 
 
 def flatten(e):
@@ -388,7 +429,7 @@ def main():
     tests = []
     for T, _ in temps:
         if T.kind == TEST_BASE:
-            tests = [test_template(T, k) for k in range(1, N_TESTS + 1)]
+            tests = [test_template(T, k) for k in range(1, N_TESTS + 1)] + [dummy_template(T, k) for k in DUMMIES]
     write_templates(out, [T for T, _ in temps] + tests)
     # read back from disk: the validation is done on the templates as written
     loaded = load_templates(out)
@@ -408,13 +449,21 @@ def main():
         w.writerows(rows)
     for t in tests:                          # test samples: closed outline, area = UT40 - marks
         k = int(t.kind[-2:])
+        if '_D' in t.kind:                   # dummies: UT40 - foot notches, code as UT40
+            base = template_polygon(loaded[TEST_BASE], closed=True)
+            P = template_polygon(loaded[t.kind], closed=True)
+            cut = len(DUMMIES[k]) * FOOT_NOTCH[1] * FOOT_NOTCH[2]
+            assert abs(base.area - P.area - cut) < 0.01, (t.kind, base.area - P.area, cut)
+            print('  %-14s %-14s closed outline, %.2f mm2 cut at the foot (expected %.2f)'
+                  % (t.kind, t.alias, base.area - P.area, cut))
+            continue
         base = template_polygon(loaded[TEST_BASE], closed=True)
         P = template_polygon(loaded[t.kind])
         cut = (2 if k == 10 else 1 if k > 5 else 0) * 3.6 + (0 if k == 10 else (k - 1) % 5 + 1) * 1.6
         assert abs(base.area - P.area - cut) < 0.01, (t.kind, base.area - P.area, cut)
         print('  %-14s %-14s mark %2d: closed outline, %.2f mm2 cut out of UT40 (expected %.2f)'
               % (t.kind, t.alias, k, base.area - P.area, cut))
-    fig_templates([loaded[T.kind] for T, _ in temps] + [loaded[t.kind] for t in tests[:1] + tests[-1:]],
+    fig_templates([loaded[T.kind] for T, _ in temps] + [loaded[t.kind] for t in tests[-3:]],
                   os.path.join(out, 'templates.png'))
     write_readme(out, lib, name, [loaded[T.kind] for T, _ in temps], rows)
     for T, _ in temps:

@@ -30,7 +30,7 @@ MATERIALS_ALL = [        # in the cutting order (user, 16/11/2026)
      ['A_LARGE']),
     ('CR1200Y1500T-MS-UNCOATED', '2022_05_04_G', '1.4', 'A (one large plan)', [(916, 1267, '916 × 1267', '')], '',
      ['A_LARGE']),
-    ('AAG111', '2026_11_16_A', '2.0', 'A slow', [(600, 500, '600 × 500', '')] * 2, '', ['SLOW78T']),
+    ('AAG111', '2026_11_16_A', '2.0', 'A slow', [(600, 500, '600 × 500', '')] * 2, '', ['SLOW78']),
     ('DC01', '2025_11_25_B', '2.0', 'C medium + high', [(599, 500, '599 × 500', ''), (None, None, 'custom size', '')],
      '', ['INTFAST36']),
     ('S235JR', '2023_02_28_D', '3.0', 'A medium + high', [(600, 500, '600 × 500', '')] * 3, '',
@@ -44,12 +44,12 @@ MATERIALS_ALL = [        # in the cutting order (user, 16/11/2026)
 # templates of 14/12/2026 (user): only the small sheets are redone (new geometries, Qualicut clamping, 10 test
 # samples per material, 1 calibration part per sheet); the materials cut with A_LARGE on one large sheet (RA980,
 # RA1200, CR1200Y1500T-MS-UNCOATED = 2022_05_04_D, E, G) keep the templates of 13/11/2026 and are left out here.
-# AAG111 gets SLOW78T (SLOW78 + its 10 test samples); DP980 keeps SLOW78 (its tests are on MEDIUM66 + HIGH66).
+# 16/12/2026 (user): one SLOW78 only (AAG111 gets no dummy); the 3 dummies of a material are on INT66 or INTFAST36.
 MATERIALS = [m for m in MATERIALS_ALL if 'A_LARGE' not in m[6]]
 
 # module -> (order, RD, TD); its templates = the sheets of the order's plan (runs/<order>/ or output/<order>/)
 MODULE_ORDERS = {m: ('MOD_%s_600x500mm_WATERJET' % m, 600, 500)
-                 for m in ('SLOW78', 'SLOW78T', 'INT66', 'FAST66', 'INTFAST36')}
+                 for m in ('SLOW78', 'INT66', 'FAST66', 'INTFAST36')}
 PLAN_RD, PLAN_TD = 600, 500
 
 
@@ -186,9 +186,9 @@ def code_check(material):
 
 # file names of the templates (naming convention of the lab, user 13/11/2026):
 # ETH_<RD>x<TD>mm_<NAME>_<number of sheets of the module>_SHEET_<sheet>_<version>.dxf
-FILE_NAMES = {'SLOW78': 'SLOW78', 'SLOW78T': 'SLOW78T', 'INT66': 'INT66', 'FAST66': 'FAST66', 'INTFAST36': 'INTFAST36',
+FILE_NAMES = {'SLOW78': 'SLOW78', 'INT66': 'INT66', 'FAST66': 'FAST66', 'INTFAST36': 'INTFAST36',
               'A_LARGE': 'SLOWINTFAST_210'}
-VERSION = 'v20261214'
+VERSION = 'v20261216'
 
 
 def dxf_name(t):

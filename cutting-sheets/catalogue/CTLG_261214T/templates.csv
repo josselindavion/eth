@@ -22,3 +22,6 @@ TEST_UT40_07,T_UT40_07,T_UT40_07;TEST7,0,0,0,T__TEST_UT40_07,0,,,,,,105.69,30.0,
 TEST_UT40_08,T_UT40_08,T_UT40_08;TEST8,0,0,0,T__TEST_UT40_08,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 8 (no notch code)
 TEST_UT40_09,T_UT40_09,T_UT40_09;TEST9,0,0,0,T__TEST_UT40_09,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 9 (no notch code)
 TEST_UT40_10,T_UT40_10,T_UT40_10;TEST10,0,0,0,T__TEST_UT40_10,0,,,,,,105.69,30.0,0,template X_UT40 + mark of test 10 (no notch code)
+X_UT40_D10,DUMMY_10,DUMMY_10;D10,0,0,0,T__X_UT40_D10,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,template X_UT40 + foot notches of dummy 10
+X_UT40_D11,DUMMY_11,DUMMY_11;D11,0,0,0,T__X_UT40_D11,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,template X_UT40 + foot notches of dummy 11
+X_UT40_D12,DUMMY_12,DUMMY_12;D12,0,0,0,T__X_UT40_D12,1,-6.0,52.844,3.0,9.5,3,105.69,30.0,0,template X_UT40 + foot notches of dummy 12

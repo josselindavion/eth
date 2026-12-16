@@ -33,10 +33,14 @@ redone: its order is not written again):
       20 x 100 mm in the bottom-left corner along the left edge and two zones of 50 x 50 mm on the bottom edge
       (x 100-150 and 400-450 mm);
     - 10 test samples per material (UT40, 0 deg, mark 1 to 10 instead of the code), spread over its sheets:
-      INT66 tests 1-5, FAST66 tests 6-10 (DP980, S235JR, AW5754-H22, S355MC); SLOW78T = SLOW78 + tests 1-10
+      [16/12/2026: replaced by the dummies, see below] INT66 tests 1-5, FAST66 tests 6-10; SLOW78T = SLOW78 + tests 1-10
       (AAG111; DP980 keeps SLOW78 without tests: it has its 10 tests on INT66 + FAST66); INTFAST36 tests 1-10 (DC01);
     - modules renamed like the DXF files (user, 16/12/2026): MEDIUM66 -> INT66, HIGH66 -> FAST66, MH18 -> INTFAST36
       (rates: slow, intermediate, fast);
+    - 16/12/2026 (user): + 3 UT100 at 0 deg on SLOW78 (slow 1-3), + 2 UT19 at 0/45/90 deg on FAST66 (fast 7-8);
+      the test samples are replaced by 3 dummies (DUMMY_10 slow, DUMMY_11 int, DUMMY_12 fast: UT40 0 deg, code
+      orientation 0 index 0, foot notches) on INT66 and INTFAST36; none on FAST66 (no room) nor SLOW78 (one SLOW78
+      only, user: AAG111 gets no dummy; DP980 has its dummies on INT66). SLOW78T is dropped.
     - 1 waterjet calibration part WJ_CAL per sheet (order field per_sheet).
 """
 import os
@@ -89,16 +93,23 @@ CLAMPS = {   # clamping block of each module: (YAML text, edge_margin)
                         ('bottom', 570), ('bottom', 855)], 50), 5),
 }
 
-# name: (title, rows, LASER, expected number of coded specimens, sheet, clamping, edge margin, test samples)
+# additions of 16/12/2026 (user): lines added to the module (comment, [order lines])
+UT100_SLOW = ('UT100 at 0 deg, slow (user, 16/12/2026)',
+              ['{type: UT100,           angle: 0,   count: 3, first_index: 1}'])
+UT19_FAST = ('UT19 at 0, 45, 90 deg, fast (user, 16/12/2026; FAST66 has no dummy to make room)',
+             ['{type: UT19,            angle: %d,%s count: 2, first_index: 7}' % (a, ' ' * (3 - len(str(a))))
+              for a in (0, 45, 90)])
+DUMMY_LINES = ('dummies (user, 16/12/2026): UT40 at 0 deg, real code orientation 0 index 0, foot notch beside the '
+               'Mikrosteg: left = 10 slow, right = 11 int, both = 12 fast',
+               ['{type: DUMMY_%d,        angle: 0,   count: 1, first_index: 0}' % k for k in (10, 11, 12)])
+# name: (title, rows, LASER, expected number of coded specimens, sheet, clamping, edge margin, additions)
 MODULES = {
-    'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15, ()),
-    'SLOW78T': ('campaign A, slow rate, with the 10 test samples', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15,
-                tuple(range(1, 11))),
-    'INT66': ('campaign A, intermediate rate', part('medium', SH_ALL), 0, 66, '600x500', 'QC', 5, (1, 2, 3, 4, 5)),
-    'FAST66': ('campaign A, fast rate', part('high', SH_ALL), 0, 66, '600x500', 'QC', 5, (6, 7, 8, 9, 10)),
+    'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15, UT100_SLOW),
+    'INT66': ('campaign A, intermediate rate', part('medium', SH_ALL), 0, 66, '600x500', 'QC', 5, DUMMY_LINES),
+    'FAST66': ('campaign A, fast rate', part('high', SH_ALL), 0, 66, '600x500', 'QC', 5, UT19_FAST),
     'INTFAST36': ('campaign C, intermediate + fast on one sheet',
              part('medium', SH_C_FAST, (0,), (0,)) + part('high', SH_C_FAST, (0,), (0,)), 0, 36, '600x500', 'QC', 15,
-             tuple(range(1, 11))),
+             DUMMY_LINES),
 }
 TEMPLATES = 'catalogue/CTLG_261214T'
 DENSE = ('INT66', 'FAST66')          # full sheets (14/12/2026: 72 pieces on 600 x 500)    # new geometries (14/12/2026)
@@ -117,12 +128,12 @@ def write(name, title, rows, n_laser, expected, sheet, clamping, edge=None, test
     rd, td = (int(v) for v in sheet.split('x'))
     head = ("# Module %s: %s, waterjet, sheets of %d (RD) x %d (TD) mm.\n"
             "# Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026; new geometries, Qualicut\n"
-            "# clamping, test samples and calibration part of 14/12/2026): %d specimens + %d W_FULL + %d test samples\n"
-            "# + 1 WJ_CAL per sheet.\n"
+            "# clamping, test samples and calibration part of 14/12/2026): %d specimens + %d W_FULL + %d added\n"
+            "# + 1 WJ_CAL per sheet (additions of 16/12/2026: UT100 slow, UT19 fast, dummies).\n"
             "# Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear: 1-2, 4-5, 7-8).\n"
             "# Run from the repository root:\n"
             "#   py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/modules/%s.yaml\n\nname: %s\n"
-            % (name, title, rd, td, n, n_laser, len(tests), order, order))
+            % (name, title, rd, td, n, n_laser, len(tests[1]) if tests else 0, order, order))
     body = base[i0:i1].replace("spread_tries: 3        # 3 here: seed 1, 2, 3 tried (seed 2 left 1 pair on 10/11)",
                                "spread_tries: 3        # 3 placements tried: seed 1, 2, 3")
     block, edge0 = CLAMPS[clamping]
@@ -153,9 +164,9 @@ def write(name, title, rows, n_laser, expected, sheet, clamping, edge=None, test
         lines.append('  # laser engraving strips W_FULL (no code; top-left chamfer 8 mm, kept top left)')
         lines.append('  - {type: W_FULL,          angle: 0,   count: %d}' % n_laser)
     if tests:
-        lines.append('  # test samples: UT40 at 0 deg, no notch code, mark 1 to 10 (user, 14/12/2026)')
-        for k in tests:
-            lines.append('  - {type: T_UT40_%02d,       angle: 0,   count: 1}' % k)
+        lines.append('  # ' + tests[0])
+        for t in tests[1]:
+            lines.append('  - ' + t)
     lines.append('per_sheet:              # on every sheet, in the room left by the placement (user, 14/12/2026)')
     lines.append('  - {type: WJ_CAL,          angle: 0,   count: 1}    # waterjet calibration part (Qualicut)')
     os.makedirs(OUT, exist_ok=True)

@@ -44,10 +44,10 @@ G_TEXT = colors.Color(0.40, 0.40, 0.40)
 G_ROW = colors.Color(0.85, 0.85, 0.85)
 G_HEAD = colors.Color(0.20, 0.20, 0.20)
 PW, PH = landscape(A4)
-DATE = '14/12/2026'
+DATE = '16/12/2026'
 ALL = dict(list(MODULES.items()) + list(LARGE.items()))
 ORDER_ALIAS = ['UT40', 'UT15', 'UT19', 'UT100', 'NT20', 'NT06', 'CH05', 'CHD48', 'N_MIPU', 'N_MINA', 'MNAK_RECT_FULL',
-               'MNAK_RECT_HOLE', 'SHLD', 'SHMD', 'SHHD', 'W_FULL', 'LASER', 'T_UT40', 'WJ_CAL']
+               'MNAK_RECT_HOLE', 'SHLD', 'SHMD', 'SHHD', 'W_FULL', 'LASER', 'T_UT40', 'DUMMY_10', 'DUMMY_11', 'DUMMY_12', 'WJ_CAL']
 RATE = {i: 'slow' for i in (1, 2, 3)}
 RATE.update({i: 'int' for i in (4, 5, 6)})
 RATE.update({i: 'fast' for i in (7, 8, 9)})
@@ -76,10 +76,12 @@ def content(rows):
     g = collections.OrderedDict()
     for r in rows:
         rate = RATE.get(int(r['index']), '–') if r['index'] else '–'
+        if r['alias'].startswith('DUMMY'):
+            rate = 'dummy'
         a = 'T_UT40' if r['alias'].startswith('T_UT40_') else r['alias']      # test samples: one row
         g.setdefault((rate, a), []).append(r)
     out = []
-    for rate in ('slow', 'int', 'fast', '–'):
+    for rate in ('slow', 'int', 'fast', 'dummy', '–'):
         for a in ORDER_ALIAS + sorted({k[1] for k in g} - set(ORDER_ALIAS)):
             rr = g.get((rate, a))
             if not rr:
@@ -125,7 +127,7 @@ def page_list(c, tlist, u):
     c.drawString(15 * mm, PH - 29 * mm, 'Index of the notch code = strain rate: slow 1-3, intermediate 4-6, fast 7-9 (shear '
                  '1-2, 4-5, 7-8). UT40 at every rate since 12/11/2026.')
     c.drawString(15 * mm, PH - 33.5 * mm, 'INTFAST36 = intermediate + fast of campaign C on one sheet (codes 4-6 and 7-9). '
-                 'Every template: 1 calibration part WJ_CAL; 10 test samples T_UT40 per material (SLOW78T = SLOW78 + tests).')
+                 'Every template: 1 calibration part WJ_CAL. Dummies (DUMMY_10/11/12 = slow/int/fast) on INT66 and INTFAST36.')
     cols = [15, 46, 132, 152, 168]
     y = PH - 44 * mm
     c.setFillColor(G_HEAD)
@@ -239,7 +241,7 @@ def page_module(c, mod, u, tmp):
     c.setFont(FONT, 6.8)
     c.setFillColor(G_TEXT)
     c.drawString(x0, y - 6 * mm, 'Notch code index: slow 1-3, intermediate 4-6, fast 7-9')
-    c.drawString(x0, y - 9.3 * mm, '(shear 1-2, 4-5, 7-8); no code: W_FULL, T_UT40 (test 1-10, mark), WJ_CAL.')
+    c.drawString(x0, y - 9.3 * mm, '(shear 1-2, 4-5, 7-8); DUMMY_10/11/12: code index 0 + foot notch; no code: W_FULL, WJ_CAL.')
     c.setFont(BOLD, 7.5)
     c.setFillColor(BLACK)
     c.drawString(x0, y - 22 * mm, 'Rolling direction (RD): vertical on the plan (arrow),')
