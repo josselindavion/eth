@@ -104,7 +104,7 @@ DUMMY_LINES = ('dummies (user, 16/12/2026): UT40 at 0 deg, real code orientation
                ['{type: DUMMY_%d,        angle: 0,   count: 1, first_index: 0}' % k for k in (10, 11, 12)])
 # name: (title, rows, LASER, expected number of coded specimens, sheet, clamping, edge margin, additions)
 MODULES = {
-    'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15, UT100_SLOW),
+    'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 25, UT100_SLOW),
     'INT66': ('campaign A, intermediate rate', part('medium', SH_ALL), 0, 66, '600x500', 'QC', 5, DUMMY_LINES),
     'FAST66': ('campaign A, fast rate', part('high', SH_ALL), 0, 66, '600x500', 'QC', 5, UT19_FAST),
     'INTFAST36': ('campaign C, intermediate + fast on one sheet',
@@ -112,7 +112,10 @@ MODULES = {
              DUMMY_LINES),
 }
 TEMPLATES = 'catalogue/CTLG_261214T'
-DENSE = ('INT66', 'FAST66')          # full sheets (14/12/2026: 72 pieces on 600 x 500)    # new geometries (14/12/2026)
+DENSE = ('INT66', 'FAST66')
+# larger margins where there is room (user, 16/12/2026): name -> (edge margin, clamp margin); + placement margin 5 mm:
+# SLOW78 pieces >= 30 mm from the sheet edges and >= 20 mm from the clamping zones
+WIDE = {'SLOW78': (25, 15)}          # full sheets (14/12/2026: 72 pieces on 600 x 500)    # new geometries (14/12/2026)
 # large sheets (user, 12/11/2026): the whole campaign A on one plan of 900 (RD) x 1140 (TD) mm, which fits on the
 # three large sheets (900 x 1200, 913 x 1146, 916 x 1267)
 LARGE = {'A_LARGE': ('campaign A on one large sheet (= SLOW78 + MEDIUM66 + HIGH66)',
@@ -149,6 +152,8 @@ def write(name, title, rows, n_laser, expected, sheet, clamping, edge=None, test
         assert body.count(a) == 1
         body = body.replace(a, 'sheet: %-15s# complete sheet, RD x TD: rolling direction first (required)' % sheet)
         body = body.replace('time: 10               #', 'time: 30               #')
+    if name in WIDE:                      # room on the sheets: larger margins to the sheet edges and the clamps
+        body = re.sub(r'clamp_margin: \d+ ', 'clamp_margin: %d ' % WIDE[name][1], body, count=1)
     if name in DENSE:                     # 66 + 5 tests + 1 WJ_CAL on one sheet: more time to empty the 2nd sheet
         body = body.replace('fill_tries: 8          #', 'fill_tries: 12         #')
         body = body.replace('fill_time: 10          #', 'fill_time: 30          #')

@@ -18,9 +18,9 @@ Sizes RD x TD in mm (RD = rolling direction, first value). Lay every template wi
 the sheet, in the bottom-left corner of the sheet.
 
 ETH_600x500mm_SLOW78_2_SHEET_1_v20261216.dxf
-    template SLOW78-1, 49 pieces, cut on: 2020_06_03_A-3, 2026_11_16_A-1
+    template SLOW78-1, 42 pieces, cut on: 2020_06_03_A-5, 2026_11_16_A-2
 ETH_600x500mm_SLOW78_2_SHEET_2_v20261216.dxf
-    template SLOW78-2, 38 pieces, cut on: 2020_06_03_A-5, 2026_11_16_A-2
+    template SLOW78-2, 45 pieces, cut on: 2020_06_03_A-3, 2026_11_16_A-1
 ETH_600x500mm_INT66_1_SHEET_1_v20261216.dxf
     template INT66, 70 pieces, cut on: 2020_06_03_A-6, 2023_02_28_D-2, 2023_02_28_A-2, 2023_02_28_C-2
 ETH_600x500mm_FAST66_1_SHEET_1_v20261216.dxf

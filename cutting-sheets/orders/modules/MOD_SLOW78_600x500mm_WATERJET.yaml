@@ -19,8 +19,8 @@ clamps:                # clamping zones of the waterjet (Qualicut, marks on INT6
   - {side: left,   at: 50,  width: 100, depth: 20}
   - {side: bottom, at: 125, width: 50,  depth: 50}
   - {side: bottom, at: 425, width: 50,  depth: 50}
-clamp_margin: 5        # minimum distance between a specimen and a clamp (room for the waterjet nozzle)
-edge_margin: 15        # minimum distance to the edges of the sheet (also between the clamps)
+clamp_margin: 15        # minimum distance between a specimen and a clamp (room for the waterjet nozzle)
+edge_margin: 25        # minimum distance to the edges of the sheet (also between the clamps)
 placement_margin: 5    # 5 mm more between the really usable area and the area used for the specimens
 gap: 5                 # minimum distance between two specimens (rule of the supervisors)
 # -> effective area: see preview.png (zones of the sheet)

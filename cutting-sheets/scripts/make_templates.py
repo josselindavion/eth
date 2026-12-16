@@ -80,10 +80,14 @@ FIXED = {'W_FULL'}
 # test samples (user, 14/12/2026): UT40 at 0 deg without notch code, mark 1 to 10 cut in place of the code
 TEST_BASE, TEST_PREFIX, N_TESTS = 'X_UT40', 'TEST_UT40_', 10
 # dummies (user, 16/12/2026; replace the test samples): UT40 at 0 deg with a real notch code (orientation 0, index 0:
-# index 0 is never used by a real specimen) + notches at the foot (end without code) beside the Mikrosteg:
-# left = index 10 (slow), right = 11 (intermediate), left + right = 12 (fast). Index of the dummy = 0 + foot index.
-DUMMIES = {10: (-1,), 11: (1,), 12: (-1, 1)}
-FOOT_NOTCH = (4.0, 1.0, 3.0)               # mm: centre from the centre of the Mikrosteg, width, depth
+# index 0 is used by no real specimen); the rate is told by the top-left corner of the coded head, as on the shear
+# specimens (user, 16/12/2026, 11:57; the foot notches of 10:28 are dropped): the 3 x 3 mm chamfer of UT40 becomes
+#   DUMMY_10 (slow)  like SHLD: square step on the lower half, chamfer on the upper half
+#   DUMMY_11 (int)   the same square step in the middle of the chamfer (user, 16/12/2026, 12:02)
+#   DUMMY_12 (fast)  like SHHD: chamfer on the lower half, square step on the upper half
+# Index of the dummy = 10, 11, 12 (= rate); code on the specimen: orientation 0, index 0.
+DUMMIES = {10: 'SHLD', 11: 'step in the middle', 12: 'SHHD'}
+CORNER = 3.0                               # mm, chamfer of the top-left corner (UT40 and shear specimens)
 
 
 # ============================================================
@@ -204,40 +208,54 @@ def test_template(T, k):
                     aliases=[name, 'TEST%d' % k], angles=[0.0])
 
 
+def corner_profile(k, x0, y0):
+    """Top-left corner of dummy k from (x0, y0) (bottom of the chamfer, on the left edge) to (x0 + 3, y0 + 3)
+    (top edge), as on the shear specimen DUMMIES[k]."""
+    h = CORNER / 2
+    if k == 10:
+        return [(x0, y0), (x0 + h, y0), (x0 + h, y0 + h), (x0 + CORNER, y0 + CORNER)]
+    if k == 12:
+        return [(x0, y0), (x0 + h, y0 + h), (x0 + CORNER, y0 + h), (x0 + CORNER, y0 + CORNER)]
+    q = CORNER / 4                       # k == 11: the same square step in the middle of the chamfer (user, 12:02)
+    return [(x0, y0), (x0 + q, y0 + q), (x0 + 3 * q, y0 + q), (x0 + 3 * q, y0 + 3 * q), (x0 + CORNER, y0 + CORNER)]
+
+
 def dummy_template(T, k):
-    """Dummy k (10, 11, 12): template T (UT40) with its notch code + the foot notches of DUMMIES[k] cut in the straight
-    lines of the foot on each side of the end recess (rectangles FOOT_NOTCH, colour 4: colour 5 is read as the notch code)."""
+    """Dummy k (10, 11, 12): template T (UT40) with its notch code; the chamfer of the top-left corner of the coded
+    head (line + its 2 fillets R 0.5) replaced by the corner of the shear specimen DUMMIES[k] (sharp corners)."""
     from ezdxf.entities import Line
     P = template_polygon(T, closed=True)
-    yb = P.bounds[1]
-    c, w, d = FOOT_NOTCH
-    ents = []
-    cut = {s: (s * c - w / 2, s * c + w / 2) for s in DUMMIES[k]}
-    mk = lambda a, b, col: (Line.new(dxfattribs={'start': (a[0], a[1], 0), 'end': (b[0], b[1], 0), 'color': col}),
-                            col)                                                         # noqa: E731
-    done = set()
+    top = P.bounds[3]
+    ch = [e for e, col in T.ents if e.dxftype() == 'LINE' and min(e.dxf.start.x, e.dxf.end.x) < 0
+          and max(e.dxf.start.y, e.dxf.end.y) > top - CORNER - 0.5 and abs(abs(e.dxf.end.x - e.dxf.start.x)
+                                                                         - abs(e.dxf.end.y - e.dxf.start.y)) < 1e-3
+          and abs(e.dxf.end.x - e.dxf.start.x) > 1.0]
+    assert len(ch) == 1, '%s: %d chamfer(s) at the top left' % (T.kind, len(ch))
+    x0 = round(min(ch[0].dxf.start.x, ch[0].dxf.end.x) - 0.5 * (1 - math.sqrt(0.5)), 3)   # sharp corner (fillets)
+    x0 = round(x0 * 2) / 2                                                                 # -10.0 on UT40
+    y0 = top - CORNER
+    corner = [(x0, y0), (x0 + CORNER, top)]
+    near = lambda p, q: math.dist(p, q) < 0.6                                             # noqa: E731
+    ents, removed = [], 0
     for e, col in T.ents:
-        if e.dxftype() == 'LINE' and abs(e.dxf.start.y - yb) < 1e-6 and abs(e.dxf.end.y - yb) < 1e-6:
-            x0, x1 = sorted((e.dxf.start.x, e.dxf.end.x))
-            hit = [s for s, (a, b) in cut.items() if x0 < a and b < x1]
-            if hit:
-                xs = [x0]
-                for s in hit:
-                    xs += list(cut[s])
-                    done.add(s)
-                xs.append(x1)
-                for i in range(0, len(xs), 2):
-                    ents.append(mk((xs[i], yb), (xs[i + 1], yb), col))
-                for s in hit:
-                    a, b = cut[s]
-                    ents += [mk((a, yb), (a, yb + d), 4), mk((a, yb + d), (b, yb + d), 4), mk((b, yb + d), (b, yb), 4)]
-                continue
+        if e.dxftype() == 'LINE':
+            a, b = (e.dxf.start.x, e.dxf.start.y), (e.dxf.end.x, e.dxf.end.y)
+            if any(near(a, c) for c in corner) and any(near(b, c) for c in corner) and math.dist(a, b) > 2:
+                removed += 1
+                continue                                                                  # the chamfer
+        if e.dxftype() == 'ARC' and abs(e.dxf.radius - 0.5) < 1e-6 and \
+                any(near((e.dxf.center.x, e.dxf.center.y), c) for c in corner):
+            removed += 1
+            continue                                                                      # its fillets
         ents.append((e, col))
-    assert done == set(DUMMIES[k]), 'foot of %s: straight line not found for the notches' % T.kind
+    assert removed == 3, '%s: chamfer of the top-left corner not found (%d)' % (T.kind, removed)
+    prof = corner_profile(k, x0, y0)
+    for a, b in zip(prof[:-1], prof[1:]):
+        ents.append((Line.new(dxfattribs={'start': (a[0], a[1], 0), 'end': (b[0], b[1], 0), 'color': 3}), 3))
     name = 'DUMMY_%d' % k
     return Template('%s_D%d' % (T.kind, k), name, ents, T.code_origin, T.tail_end_x, T.tail_color, L=T.L, W=T.W,
-                    holes=0, depth=T.depth, source='template %s + foot notches of dummy %d' % (T.kind, k),
-                    aliases=[name, 'D%d' % k], angles=[0.0])
+                    holes=0, depth=T.depth, source='template %s, top-left corner as %s (dummy %d)'
+                    % (T.kind, DUMMIES[k], k), aliases=[name, 'D%d' % k], angles=[0.0])
 
 
 def flatten(e):
@@ -449,13 +467,10 @@ def main():
         w.writerows(rows)
     for t in tests:                          # test samples: closed outline, area = UT40 - marks
         k = int(t.kind[-2:])
-        if '_D' in t.kind:                   # dummies: UT40 - foot notches, code as UT40
-            base = template_polygon(loaded[TEST_BASE], closed=True)
+        if '_D' in t.kind:                   # dummies: closed outline, code as UT40, corner as the shear
             P = template_polygon(loaded[t.kind], closed=True)
-            cut = len(DUMMIES[k]) * FOOT_NOTCH[1] * FOOT_NOTCH[2]
-            assert abs(base.area - P.area - cut) < 0.01, (t.kind, base.area - P.area, cut)
-            print('  %-14s %-14s closed outline, %.2f mm2 cut at the foot (expected %.2f)'
-                  % (t.kind, t.alias, base.area - P.area, cut))
+            print('  %-14s %-14s closed outline, top-left corner as %s, area UT40 %+.2f mm2'
+                  % (t.kind, t.alias, DUMMIES[k], P.area - template_polygon(loaded[TEST_BASE], closed=True).area))
             continue
         base = template_polygon(loaded[TEST_BASE], closed=True)
         P = template_polygon(loaded[t.kind])
