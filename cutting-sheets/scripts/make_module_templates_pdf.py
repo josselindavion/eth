@@ -49,8 +49,8 @@ ALL = dict(list(MODULES.items()) + list(LARGE.items()))
 ORDER_ALIAS = ['UT40', 'UT15', 'UT19', 'UT100', 'NT20', 'NT06', 'CH05', 'CHD48', 'N_MIPU', 'N_MINA', 'MNAK_RECT_FULL',
                'MNAK_RECT_HOLE', 'SHLD', 'SHMD', 'SHHD', 'W_FULL', 'LASER', 'T_UT40', 'WJ_CAL']
 RATE = {i: 'slow' for i in (1, 2, 3)}
-RATE.update({i: 'medium' for i in (4, 5, 6)})
-RATE.update({i: 'high' for i in (7, 8, 9)})
+RATE.update({i: 'int' for i in (4, 5, 6)})
+RATE.update({i: 'fast' for i in (7, 8, 9)})
 
 
 def preview(order, idx, n, tmp):
@@ -79,7 +79,7 @@ def content(rows):
         a = 'T_UT40' if r['alias'].startswith('T_UT40_') else r['alias']      # test samples: one row
         g.setdefault((rate, a), []).append(r)
     out = []
-    for rate in ('slow', 'medium', 'high', '–'):
+    for rate in ('slow', 'int', 'fast', '–'):
         for a in ORDER_ALIAS + sorted({k[1] for k in g} - set(ORDER_ALIAS)):
             rr = g.get((rate, a))
             if not rr:
@@ -122,9 +122,9 @@ def page_list(c, tlist, u):
     c.setFillColor(G_TEXT)
     c.drawString(15 * mm, PH - 24.5 * mm, 'A module = the specimens of one campaign at one strain rate; a template = one '
                  'sheet of a module, always cut the same way (one DXF sheet).')
-    c.drawString(15 * mm, PH - 29 * mm, 'Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear '
+    c.drawString(15 * mm, PH - 29 * mm, 'Index of the notch code = strain rate: slow 1-3, intermediate 4-6, fast 7-9 (shear '
                  '1-2, 4-5, 7-8). UT40 at every rate since 12/11/2026.')
-    c.drawString(15 * mm, PH - 33.5 * mm, 'MH18 = medium + high of campaign C on one sheet (codes 4-6 and 7-9). '
+    c.drawString(15 * mm, PH - 33.5 * mm, 'INTFAST36 = intermediate + fast of campaign C on one sheet (codes 4-6 and 7-9). '
                  'Every template: 1 calibration part WJ_CAL; 10 test samples T_UT40 per material (SLOW78T = SLOW78 + tests).')
     cols = [15, 46, 132, 152, 168]
     y = PH - 44 * mm
@@ -238,7 +238,7 @@ def page_module(c, mod, u, tmp):
     c.drawRightString(x0 + 85 * mm, y - 1 * mm, '%d' % len(rows))
     c.setFont(FONT, 6.8)
     c.setFillColor(G_TEXT)
-    c.drawString(x0, y - 6 * mm, 'Notch code index: slow 1-3, medium 4-6, high 7-9')
+    c.drawString(x0, y - 6 * mm, 'Notch code index: slow 1-3, intermediate 4-6, fast 7-9')
     c.drawString(x0, y - 9.3 * mm, '(shear 1-2, 4-5, 7-8); no code: W_FULL, T_UT40 (test 1-10, mark), WJ_CAL.')
     c.setFont(BOLD, 7.5)
     c.setFillColor(BLACK)

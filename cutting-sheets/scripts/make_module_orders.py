@@ -33,8 +33,10 @@ redone: its order is not written again):
       20 x 100 mm in the bottom-left corner along the left edge and two zones of 50 x 50 mm on the bottom edge
       (x 100-150 and 400-450 mm);
     - 10 test samples per material (UT40, 0 deg, mark 1 to 10 instead of the code), spread over its sheets:
-      MEDIUM66 tests 1-5, HIGH66 tests 6-10 (DP980, S235JR, AW5754-H22, S355MC); SLOW78T = SLOW78 + tests 1-10
-      (AAG111; DP980 keeps SLOW78 without tests: it has its 10 tests on MEDIUM66 + HIGH66); MH18 tests 1-10 (DC01);
+      INT66 tests 1-5, FAST66 tests 6-10 (DP980, S235JR, AW5754-H22, S355MC); SLOW78T = SLOW78 + tests 1-10
+      (AAG111; DP980 keeps SLOW78 without tests: it has its 10 tests on INT66 + FAST66); INTFAST36 tests 1-10 (DC01);
+    - modules renamed like the DXF files (user, 16/12/2026): MEDIUM66 -> INT66, HIGH66 -> FAST66, MH18 -> INTFAST36
+      (rates: slow, intermediate, fast);
     - 1 waterjet calibration part WJ_CAL per sheet (order field per_sheet).
 """
 import os
@@ -92,14 +94,14 @@ MODULES = {
     'SLOW78': ('campaign A, slow rate', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15, ()),
     'SLOW78T': ('campaign A, slow rate, with the 10 test samples', part('slow', SH_ALL), 4, 78, '600x500', 'QC', 15,
                 tuple(range(1, 11))),
-    'MEDIUM66': ('campaign A, medium rate', part('medium', SH_ALL), 0, 66, '600x500', 'QC', 5, (1, 2, 3, 4, 5)),
-    'HIGH66': ('campaign A, high rate', part('high', SH_ALL), 0, 66, '600x500', 'QC', 5, (6, 7, 8, 9, 10)),
-    'MH18': ('campaign C, medium + high on one sheet',
+    'INT66': ('campaign A, intermediate rate', part('medium', SH_ALL), 0, 66, '600x500', 'QC', 5, (1, 2, 3, 4, 5)),
+    'FAST66': ('campaign A, fast rate', part('high', SH_ALL), 0, 66, '600x500', 'QC', 5, (6, 7, 8, 9, 10)),
+    'INTFAST36': ('campaign C, intermediate + fast on one sheet',
              part('medium', SH_C_FAST, (0,), (0,)) + part('high', SH_C_FAST, (0,), (0,)), 0, 36, '600x500', 'QC', 15,
              tuple(range(1, 11))),
 }
 TEMPLATES = 'catalogue/CTLG_261214T'
-DENSE = ('MEDIUM66', 'HIGH66')          # full sheets (14/12/2026: 72 pieces on 600 x 500)    # new geometries (14/12/2026)
+DENSE = ('INT66', 'FAST66')          # full sheets (14/12/2026: 72 pieces on 600 x 500)    # new geometries (14/12/2026)
 # large sheets (user, 12/11/2026): the whole campaign A on one plan of 900 (RD) x 1140 (TD) mm, which fits on the
 # three large sheets (900 x 1200, 913 x 1146, 916 x 1267)
 LARGE = {'A_LARGE': ('campaign A on one large sheet (= SLOW78 + MEDIUM66 + HIGH66)',

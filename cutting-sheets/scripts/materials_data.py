@@ -24,7 +24,7 @@ MATERIALS_ALL = [        # in the cutting order (user, 16/11/2026)
      [(605, 505, '605 × 505', ''), (598, 502, '598 × 502', ''), (605, 501, '605 × 501', ''),
       (598, 500, '598 × 500', 'edges not straight'), (599, 507, '599 × 507', 'edges not straight'),
       (603, 502, '603 × 502', 'edges not straight'), (596, 500, '596 × 500', 'edges not straight')], '',
-     ['SLOW78', 'MEDIUM66', 'HIGH66']),
+     ['SLOW78', 'INT66', 'FAST66']),
     ('RA980', '2022_05_04_D', '1.4', 'A (one large plan)', [(900, 1200, '900 × 1200', '')], '', ['A_LARGE']),
     ('RA1200', '2022_05_04_E', '1.4', 'A (one large plan)', [(913, 1146, '913–915 × 1146', 'RD 913 to 915')], '',
      ['A_LARGE']),
@@ -32,13 +32,13 @@ MATERIALS_ALL = [        # in the cutting order (user, 16/11/2026)
      ['A_LARGE']),
     ('AAG111', '2026_11_16_A', '2.0', 'A slow', [(600, 500, '600 × 500', '')] * 2, '', ['SLOW78T']),
     ('DC01', '2025_11_25_B', '2.0', 'C medium + high', [(599, 500, '599 × 500', ''), (None, None, 'custom size', '')],
-     '', ['MH18']),
+     '', ['INTFAST36']),
     ('S235JR', '2023_02_28_D', '3.0', 'A medium + high', [(600, 500, '600 × 500', '')] * 3, '',
-     ['MEDIUM66', 'HIGH66']),
+     ['INT66', 'FAST66']),
     ('AW5754-H22', '2023_02_28_A', '3.0', 'A medium + high', [(600, 500, '600 × 500', '')] * 4, '',
-     ['MEDIUM66', 'HIGH66']),
+     ['INT66', 'FAST66']),
     ('S355MC', '2023_02_28_C', '3.0', 'A medium + high', [(600, 500, '600 × 500', '')] * 3, '',
-     ['MEDIUM66', 'HIGH66']),
+     ['INT66', 'FAST66']),
 ]
 
 # templates of 14/12/2026 (user): only the small sheets are redone (new geometries, Qualicut clamping, 10 test
@@ -49,7 +49,7 @@ MATERIALS = [m for m in MATERIALS_ALL if 'A_LARGE' not in m[6]]
 
 # module -> (order, RD, TD); its templates = the sheets of the order's plan (runs/<order>/ or output/<order>/)
 MODULE_ORDERS = {m: ('MOD_%s_600x500mm_WATERJET' % m, 600, 500)
-                 for m in ('SLOW78', 'SLOW78T', 'MEDIUM66', 'HIGH66', 'MH18')}
+                 for m in ('SLOW78', 'SLOW78T', 'INT66', 'FAST66', 'INTFAST36')}
 PLAN_RD, PLAN_TD = 600, 500
 
 
@@ -186,7 +186,7 @@ def code_check(material):
 
 # file names of the templates (naming convention of the lab, user 13/11/2026):
 # ETH_<RD>x<TD>mm_<NAME>_<number of sheets of the module>_SHEET_<sheet>_<version>.dxf
-FILE_NAMES = {'SLOW78': 'SLOW78', 'SLOW78T': 'SLOW78T', 'MEDIUM66': 'INT66', 'HIGH66': 'FAST66', 'MH18': 'INTFAST36',
+FILE_NAMES = {'SLOW78': 'SLOW78', 'SLOW78T': 'SLOW78T', 'INT66': 'INT66', 'FAST66': 'FAST66', 'INTFAST36': 'INTFAST36',
               'A_LARGE': 'SLOWINTFAST_210'}
 VERSION = 'v20261214'
 

@@ -27,8 +27,8 @@ ETH_600x500mm_SLOW78T_2_SHEET_1_v20261214.dxf
 ETH_600x500mm_SLOW78T_2_SHEET_2_v20261214.dxf
     template SLOW78T-2, 43 pieces, cut on: 2026_11_16_A-2
 ETH_600x500mm_INT66_1_SHEET_1_v20261214.dxf
-    template MEDIUM66, 72 pieces, cut on: 2020_06_03_A-1, 2023_02_28_D-1, 2023_02_28_A-1, 2023_02_28_C-1
+    template INT66, 72 pieces, cut on: 2020_06_03_A-1, 2023_02_28_D-1, 2023_02_28_A-1, 2023_02_28_C-1
 ETH_600x500mm_FAST66_1_SHEET_1_v20261214.dxf
-    template HIGH66, 72 pieces, cut on: 2020_06_03_A-6, 2023_02_28_D-2, 2023_02_28_A-2, 2023_02_28_C-2
+    template FAST66, 72 pieces, cut on: 2020_06_03_A-6, 2023_02_28_D-2, 2023_02_28_A-2, 2023_02_28_C-2
 ETH_600x500mm_INTFAST36_1_SHEET_1_v20261214.dxf
-    template MH18, 47 pieces, cut on: 2025_11_25_B-1
+    template INTFAST36, 47 pieces, cut on: 2025_11_25_B-1

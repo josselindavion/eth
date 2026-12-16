@@ -1,12 +1,12 @@
-# Module MEDIUM66: campaign A, medium rate, waterjet, sheets of 600 (RD) x 500 (TD) mm.
+# Module INTFAST36: campaign C, intermediate + fast on one sheet, waterjet, sheets of 600 (RD) x 500 (TD) mm.
 # Written by scripts/make_module_orders.py (modular strategy, user 12/11/2026; new geometries, Qualicut
-# clamping, test samples and calibration part of 14/12/2026): 66 specimens + 0 W_FULL + 5 test samples
+# clamping, test samples and calibration part of 14/12/2026): 36 specimens + 0 W_FULL + 10 test samples
 # + 1 WJ_CAL per sheet.
 # Index of the notch code = strain rate: slow 1-3, medium 4-6, high 7-9 (shear: 1-2, 4-5, 7-8).
 # Run from the repository root:
-#   py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/modules/MOD_MEDIUM66_600x500mm_WATERJET.yaml
+#   py cutting-sheets/scripts/make_plan.py cutting-sheets/orders/modules/MOD_INTFAST36_600x500mm_WATERJET.yaml
 
-name: MOD_MEDIUM66_600x500mm_WATERJET
+name: MOD_INTFAST36_600x500mm_WATERJET
 templates: catalogue/CTLG_261214T           # new geometries (key, 14/12/2026), Mikrostegs
 
 # ---------- Sheet on the waterjet machine; all lengths in mm; see preview.png ----------
@@ -20,15 +20,15 @@ clamps:                # clamping zones of the waterjet (Qualicut, marks on INT6
   - {side: bottom, at: 125, width: 50,  depth: 50}
   - {side: bottom, at: 425, width: 50,  depth: 50}
 clamp_margin: 5        # minimum distance between a specimen and a clamp (room for the waterjet nozzle)
-edge_margin: 5         # minimum distance to the edges of the sheet (also between the clamps)
+edge_margin: 15        # minimum distance to the edges of the sheet (also between the clamps)
 placement_margin: 5    # 5 mm more between the really usable area and the area used for the specimens
 gap: 5                 # minimum distance between two specimens (rule of the supervisors)
 # -> effective area: see preview.png (zones of the sheet)
 
 # ---------- Placement (time budget) ----------
 assign_time: 30        # seconds of PackingSolver to put all the specimens on sheets (step 1)
-fill_tries: 12         # failed tries allowed when moving specimens to empty one sheet (step 2; 0 = no reduction)
-fill_time: 30          # seconds of sparrow at most per try (a try that succeeds usually stops after 1-3 s)
+fill_tries: 8          # failed tries allowed when moving specimens to empty one sheet (step 2; 0 = no reduction)
+fill_time: 10          # seconds of sparrow at most per try (a try that succeeds usually stops after 1-3 s)
 time: 10               # seconds of sparrow at most per sheet for the final compaction (step 3; 0 = no compaction)
 seed: 1                # seed of the random draws of sparrow (change it to get another layout)
 max_sheets: 20         # the order is rejected if it needs more sheets than this
@@ -50,35 +50,30 @@ spread_tries: 3        # 3 placements tried: seed 1, 2, 3
 specimens:
   # medium rate
   - {type: UT40,            angle: 0,   count: 3, first_index: 4}
-  - {type: UT40,            angle: 15,  count: 3, first_index: 4}
-  - {type: UT40,            angle: 30,  count: 3, first_index: 4}
-  - {type: UT40,            angle: 45,  count: 3, first_index: 4}
-  - {type: UT40,            angle: 60,  count: 3, first_index: 4}
-  - {type: UT40,            angle: 75,  count: 3, first_index: 4}
-  - {type: UT40,            angle: 90,  count: 3, first_index: 4}
   - {type: NT20,            angle: 0,   count: 3, first_index: 4}
-  - {type: NT20,            angle: 45,  count: 3, first_index: 4}
-  - {type: NT20,            angle: 90,  count: 3, first_index: 4}
   - {type: NT06,            angle: 0,   count: 3, first_index: 4}
-  - {type: NT06,            angle: 45,  count: 3, first_index: 4}
-  - {type: NT06,            angle: 90,  count: 3, first_index: 4}
   - {type: CH05,            angle: 0,   count: 3, first_index: 4}
-  - {type: CH05,            angle: 45,  count: 3, first_index: 4}
-  - {type: CH05,            angle: 90,  count: 3, first_index: 4}
   - {type: SHLD,            angle: 0,   count: 2, first_index: 4}
-  - {type: SHLD,            angle: 45,  count: 2, first_index: 4}
-  - {type: SHLD,            angle: 90,  count: 2, first_index: 4}
   - {type: SHMD,            angle: 0,   count: 2, first_index: 4}
-  - {type: SHMD,            angle: 45,  count: 2, first_index: 4}
-  - {type: SHMD,            angle: 90,  count: 2, first_index: 4}
   - {type: SHHD,            angle: 0,   count: 2, first_index: 4}
-  - {type: SHHD,            angle: 45,  count: 2, first_index: 4}
-  - {type: SHHD,            angle: 90,  count: 2, first_index: 4}
+  # high rate
+  - {type: UT40,            angle: 0,   count: 3, first_index: 7}
+  - {type: NT20,            angle: 0,   count: 3, first_index: 7}
+  - {type: NT06,            angle: 0,   count: 3, first_index: 7}
+  - {type: CH05,            angle: 0,   count: 3, first_index: 7}
+  - {type: SHLD,            angle: 0,   count: 2, first_index: 7}
+  - {type: SHMD,            angle: 0,   count: 2, first_index: 7}
+  - {type: SHHD,            angle: 0,   count: 2, first_index: 7}
   # test samples: UT40 at 0 deg, no notch code, mark 1 to 10 (user, 14/12/2026)
   - {type: T_UT40_01,       angle: 0,   count: 1}
   - {type: T_UT40_02,       angle: 0,   count: 1}
   - {type: T_UT40_03,       angle: 0,   count: 1}
   - {type: T_UT40_04,       angle: 0,   count: 1}
   - {type: T_UT40_05,       angle: 0,   count: 1}
+  - {type: T_UT40_06,       angle: 0,   count: 1}
+  - {type: T_UT40_07,       angle: 0,   count: 1}
+  - {type: T_UT40_08,       angle: 0,   count: 1}
+  - {type: T_UT40_09,       angle: 0,   count: 1}
+  - {type: T_UT40_10,       angle: 0,   count: 1}
 per_sheet:              # on every sheet, in the room left by the placement (user, 14/12/2026)
   - {type: WJ_CAL,          angle: 0,   count: 1}    # waterjet calibration part (Qualicut)
