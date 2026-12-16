@@ -124,10 +124,9 @@ def page_list(c, tlist, u):
     c.setFillColor(G_TEXT)
     c.drawString(15 * mm, PH - 24.5 * mm, 'A module = the specimens of one campaign at one strain rate; a template = one '
                  'sheet of a module, always cut the same way (one DXF sheet).')
-    c.drawString(15 * mm, PH - 29 * mm, 'Index of the notch code = strain rate: slow 1-3, intermediate 4-6, fast 7-9 (shear '
-                 '1-2, 4-5, 7-8). UT40 at every rate since 12/11/2026.')
-    c.drawString(15 * mm, PH - 33.5 * mm, 'INTFAST36 = intermediate + fast of campaign C on one sheet (codes 4-6 and 7-9). '
-                 'Every template: 1 calibration part WJ_CAL. Dummies (DUMMY_10/11/12 = slow/int/fast) on INT66 and INTFAST36.')
+    c.drawString(15 * mm, PH - 29 * mm, 'Rates: slow, int (intermediate), fast. INTFAST36 = intermediate + fast of '
+                 'campaign C on one sheet.')
+    c.drawString(15 * mm, PH - 33.5 * mm, 'Every template: 1 waterjet calibration part (WJ_CAL).')
     cols = [15, 46, 132, 152, 168]
     y = PH - 44 * mm
     c.setFillColor(G_HEAD)
@@ -212,7 +211,7 @@ def page_module(c, mod, u, tmp):
             c.line(x0, y + 3.3 * mm, x0 + 86 * mm, y + 3.3 * mm)
         c.setFont(BOLD if rate != last else FONT, 7.5)
         c.setFillColor(BLACK if rate != last else colors.white)
-        c.drawString(x0 + cols[0] * mm, y, rate if rate != '–' else 'no code')
+        c.drawString(x0 + cols[0] * mm, y, rate if rate != '–' else 'other')
         last = rate
         c.setFillColor(BLACK)
         c.setFont(BOLD, 7.0)
@@ -240,8 +239,6 @@ def page_module(c, mod, u, tmp):
     c.drawRightString(x0 + 85 * mm, y - 1 * mm, '%d' % len(rows))
     c.setFont(FONT, 6.8)
     c.setFillColor(G_TEXT)
-    c.drawString(x0, y - 6 * mm, 'Notch code index: slow 1-3, intermediate 4-6, fast 7-9')
-    c.drawString(x0, y - 9.3 * mm, '(shear 1-2, 4-5, 7-8); DUMMY_10/11/12: code index 0 + foot notch; no code: W_FULL, WJ_CAL.')
     c.setFont(BOLD, 7.5)
     c.setFillColor(BLACK)
     c.drawString(x0, y - 22 * mm, 'Rolling direction (RD): vertical on the plan (arrow),')

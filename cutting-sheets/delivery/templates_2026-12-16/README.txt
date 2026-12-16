@@ -8,12 +8,11 @@ instructions.pdf  for each material: which sheet gets which template, and which 
 dxf/              one DXF per template, sheet frame at the origin (bottom-left corner = clamp corner),
                   and a PDF with the same name (drawing of the sheet: RD, qualities, dimensions)
                   name: ETH_<RD>x<TD>mm_<NAME>_<sheets of the module>_SHEET_<sheet>_<version>
-                  NAME: SLOW78 = slow, INT66 = intermediate (medium) rate, FAST66 = high rate,
+                  NAME: SLOW78 = slow, INT66 = intermediate, FAST66 = fast,
                   INTFAST36 = intermediate + fast of campaign C
 Every template: new geometries with their Mikrostegs and lead-ins (sample Muster_Anschnitt), 5 mm
 between the pieces and in front of every lead-in, the clamping zones of Qualicut kept free, 1 waterjet
-calibration part (WJ_CAL). Dummies on INT66 and INTFAST36: UT40 0 deg, code orientation 0 index 0, foot
-notch beside the Mikrosteg: left = DUMMY_10 (slow), right = DUMMY_11 (int), both = DUMMY_12 (fast).
+calibration part (WJ_CAL).
 
 Sizes RD x TD in mm (RD = rolling direction, first value). Lay every template with its RD along the RD of
 the sheet, in the bottom-left corner of the sheet.

@@ -172,7 +172,7 @@ def legend(c, y):
     c.drawString(61 * mm, y + 0.9 * mm, 'template')
     c.drawString(95 * mm, y + 0.9 * mm, 'clamp / clamping band')
     x = 133 * mm
-    for q, t in ((3, 'Q3'), (4, 'Q4'), (5, 'Q5 (codes)')):
+    for q, t in ((3, 'Q3'), (4, 'Q4'), (5, 'Q5')):
         c.setStrokeColor(Q_COL[q])
         c.setLineWidth(1.2)
         c.line(x, y + 1.7 * mm, x + 6 * mm, y + 1.7 * mm)
@@ -190,13 +190,12 @@ def summary(c, rows):
            ['One page per material: the modules it gets, the template (one sheet of a module) on each of its sheets,',
             'and the templates drawn on the real sheets. Best sheets first, fullest templates on the best sheets;',
             'RD of the template = RD of the sheet; template in the bottom-left corner (clamp corner).',
-            'CODES: notch codes of all the specimens of the material, checked unique per specimen type',
-            '(code = angle digit + index). Last page: the different templates and their total.'])
+            'Last page: the different templates and their total.'])
     cols = [15, 60, 84, 122, 178]
     y = PH - 50 * mm
     c.setFont(BOLD, 7.5)
     c.setFillColor(BLACK)
-    for x, t in zip(cols, ('MATERIAL', 'ID', 'MODULES', 'SHEET → TEMPLATE', 'CODES')):
+    for x, t in zip(cols, ('MATERIAL', 'ID', 'MODULES', 'SHEET → TEMPLATE', '')):
         c.drawString(x * mm, y, t)
     c.setStrokeColor(BLACK)
     c.setLineWidth(0.6)
@@ -217,7 +216,7 @@ def summary(c, rows):
         for k in range(0, len(uu), 2):
             c.drawString(cols[3] * mm, y - (k // 2) * 3.4 * mm, ' · '.join(uu[k:k + 2]))
         c.setFont(BOLD, 7.3)
-        c.drawString(cols[4] * mm, y, codes)
+        # notch codes: checked (code_check), not shown to the workshop (user, 16/12/2026)
         c.setFont(FONT, 7.3)
         nl = max((len(mm_) + 1) // 2, (len(uu) + 1) // 2)
         c.setStrokeColor(G_ROW)
@@ -274,9 +273,9 @@ def material_page(c, m, use, missing):
     n, dups, shared = code_check(m)
     c.setFont(BOLD, 8)
     c.setFillColor(BLACK)
-    c.drawString(22 * mm, y - 1.5 * mm, ('Notch codes: %d coded specimens, every code unique per specimen type.' % n)
-                 if not dups else ('Notch codes: %d NOT unique: %s' % (len(dups), ', '.join(
-                     '%s %s ×%d' % d for d in dups[:6]))))
+    if dups:                     # notch codes checked; shown only if wrong (not for the workshop, user 16/12/2026)
+        c.drawString(22 * mm, y - 1.5 * mm, 'Notch codes: %d NOT unique: %s' % (len(dups), ', '.join(
+            '%s %s ×%d' % d for d in dups[:6])))
     y -= 5.5 * mm
     legend(c, y - 5 * mm)
     top = y - 13 * mm
